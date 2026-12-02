@@ -1,0 +1,54 @@
+{# templates/consultas/novo.html #}
+{% extends "base.html" %}
+
+{# Mostrar mensagens flash em base.html (se ainda não existir) #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }}">
+      {{ message }}
+    </div>
+  {% endfor %}
+{% endwith %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2>Novo agendamento de consulta veterinária</h2>
+  <form method="POST" novalidate>
+    {{ form.hidden_tag() }} {# CSRF — OBRIGATÓRIO! #}
+
+    <div class="mb-3">
+      {{ form.nome_animal.label(class="form-label") }}
+      {{ form.nome_animal(class="form-control") }}
+      {% for erro in form.nome_animal.errors %}
+        <div class="text-danger small">{{ erro }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.tutor.label(class="form-label") }}
+      {{ form.tutor(class="form-control") }}
+      {% for erro in form.tutor.errors %}
+        <div class="text-danger small">{{ erro }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.data_hora.label(class="form-label") }}
+      {{ form.data_hora(class="form-control") }}
+      {% for erro in form.data_hora.errors %}
+        <div class="text-danger small">{{ erro }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.motivo.label(class="form-label") }}
+      {{ form.motivo(class="form-control") }}
+      {% for erro in form.motivo.errors %}
+        <div class="text-danger small">{{ erro }}</div>
+      {% endfor %}
+    </div>
+
+    {{ form.submit(class="btn btn-primary") }}
+  </form>
+</div>
+{% endblock %}
