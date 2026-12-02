@@ -1,0 +1,30 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2>Iniciar sessão</h2>
+
+    <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+        <label for="email">Email</label>
+        <input type="email" name="email" id="email" required>
+
+        <label for="password">Palavra-passe</label>
+        <input type="password" name="password" id="password" required>
+
+        <label>
+            <input type="checkbox" name="lembrar">
+            Manter sessão
+        </label>
+
+        <button type="submit">Entrar</button>
+    </form>
+
+    <p>
+        Ainda não tens conta?
+        <a href="{{ url_for('auth_registo') }}">Criar conta</a>
+    </p>
+</div>
+{% endblock %}

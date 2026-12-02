@@ -1,0 +1,13 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2>O meu perfil</h2>
+    <p><strong>ID:</strong> {{ current_user.id }}</p>
+    <p><strong>Nome:</strong> {{ current_user.nome }}</p>
+    <p><strong>Email:</strong> {{ current_user.email }}</p>
+    <p><strong>Estado:</strong> Sessão autenticada</p>
+    <a href="{{ url_for('index') }}">Voltar ao início</a>
+</div>
+{% endblock %}
