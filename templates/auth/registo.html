@@ -1,0 +1,32 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2>Criar conta</h2>
+
+    <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+        <label for="nome">Nome</label>
+        <input type="text" name="nome" id="nome" maxlength="150" required>
+
+        <label for="email">Email</label>
+        <input type="email" name="email" id="email" maxlength="254" required>
+
+        <label for="password">Palavra-passe</label>
+        <input type="password" name="password" id="password"
+               minlength="8" required>
+
+        <label for="confirmar">Confirmar palavra-passe</label>
+        <input type="password" name="confirmar" id="confirmar" required>
+
+        <button type="submit">Registar</button>
+    </form>
+
+    <p>
+        Já tens conta?
+        <a href="{{ url_for('auth_login') }}">Iniciar sessão</a>
+    </p>
+</div>
+{% endblock %}
