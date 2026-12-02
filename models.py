@@ -117,6 +117,11 @@ class Consulta(db.Model):
         nullable=False
     )
 
+    motivo = db.Column(
+        db.Text,
+        nullable=True
+    )
+
     estado = db.Column(
         db.String(30),
         default="Agendada",
