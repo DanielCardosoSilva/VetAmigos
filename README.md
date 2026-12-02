@@ -1,208 +1,296 @@
-# VetAmigos — Sistema de Gestão Veterinária
 
-O VetAmigos é uma aplicação desenvolvida em Python, destinada à gestão das operações de uma clínica veterinária.
+# 🐾 VetAmigos
 
-O projeto permite gerir funcionários, clientes, animais, consultas, vacinação, medicamentos, receitas médicas, faturação e relatórios, centralizando a informação numa base de dados SQLite.
+Sistema de gestão de clínica veterinária desenvolvido em Python, com interface gráfica e aplicação web Flask.
 
-Foi desenvolvido com uma interface de linha de comandos (CLI) e uma arquitetura modular baseada no padrão MVC (Model–View–Controller), complementada pelas camadas de serviços e repositórios.
+Projeto desenvolvido no âmbito do Curso de Python do IEFP.
+
+## Sobre o projeto
+
+O VetAmigos tem como objetivo apoiar a gestão de uma clínica veterinária, incluindo clientes, animais, consultas e outras operações clínicas.
+
+O projeto inclui:
+
+- Aplicação Python com interface de linha de comandos (CLI).
+- Interface gráfica desenvolvida com Tkinter.
+- Aplicação web desenvolvida com Flask.
+- API REST para gestão de animais.
+- Autenticação de utilizadores.
+- Agendamento de consultas.
+- Interface web responsiva com Bootstrap 5.
 
-
-
-# Objetivos
-
-Digitalizar e simplificar os processos administrativos e clínicos.
-
-Centralizar os dados de clientes, animais e consultas.
-
-Facilitar o acompanhamento do histórico clínico dos animais.
-
-Controlar o acesso às funcionalidades através de perfis de funcionários.
-
-Aplicar boas práticas de programação orientada a objetos, separação de responsabilidades e testes unitários.
-
-
-# Funcionalidades
-
-
-## Gestão de funcionários
-
-Registo inicial do proprietário da clínica.
-
-Autenticação através de nome de utilizador e palavra-passe.
-
-Registo de novos funcionários.
-
-Listagem de funcionários.
-
-Desativação e reativação de contas.
-
-Controlo de permissões de acordo com o perfil.
-
-
-O sistema contempla três tipos de funcionários:
-
-Proprietário: Administração e gestão da clínica
-
-Médico Veterinário: Consultas, vacinação, medicamentos e receitas
-
-Recepcionista: Clientes, animais, agendamentos e faturação
-
-
-
-## Gestão de clientes
-
-Registo e listagem de clientes.
-
-Associação através do NIF.
-
-Validação de dados introduzidos.
-
-Verificação de telefone com exatamente 9 dígitos.
-
-Verificação da presença de @ no email.
-
-
-
-## Gestão de animais
-
-Registo de animais associados aos respetivos clientes.
-
-Armazenamento de informações como nome, espécie, data de nascimento e peso.
-
-Consulta dos animais registados.
-
-Atualização do peso após uma consulta clínica.
-
-
-
-## Gestão de consultas
-
-Agendamento de consultas para animais registados.
-
-Associação de um médico veterinário.
-
-Registo do motivo da consulta.
-
-Consulta do histórico clínico.
-
-Cancelamento de consultas.
-
-Conclusão de consultas pelo veterinário responsável.
-
-Na conclusão de uma consulta, o médico veterinário pode registar: Diagnóstico, tratamento, sumário clínico, custo e peso observado.
-
-Quando o peso observado é diferente do peso atual do animal, o sistema atualiza o respetivo registo.
-
-
-
-## Gestão de vacinação
-
-Registo de vacinas administradas.
-
-Associação das vacinas aos animais.
-
-Registo da data de administração e da próxima dose.
-
-Consulta de informações de vacinação.
-
-
-
-## Gestão de medicamentos e receitas
-
-Registo e consulta de medicamentos.
-
-Controlo de quantidades disponíveis.
-
-Emissão de receitas médicas associadas a consultas.
-
-Associação de medicamentos às receitas.
-
-Registo da quantidade prescrita e da posologia.
-
-
-
-## Faturação e relatórios
-
-Gestão de faturas associadas às consultas.
-
-Registo de valores e estados de pagamento.
-
-Consulta de informações financeiras.
-
-Consulta de relatórios de gestão.
-
-
-
-
-
-# Instalação e execução
-
-## 1. Requisitos
-
-É necessário ter o Python 3 instalado.
-
-## Para confirmar a instalação:
-
-```bash
-python --version
+## Tecnologias utilizadas
+
+### Backend
+- Python
+- Flask
+- Flask-SQLAlchemy
+- SQLite
+- Flask-Login
+- Flask-WTF
+- WTForms
+- Werkzeug
+
+### Frontend
+- HTML5
+- CSS3
+- Bootstrap 5
+- Bootstrap Icons
+- Jinja2
+- JavaScript
+
+### Segurança
+- Hash de palavras-passe
+- Autenticação com Flask-Login
+- Proteção de rotas
+- Proteção CSRF
+- bcrypt, JWT e pyotp nos módulos de segurança da aplicação Python
+
+### Controlo de versões
+- Git
+- GitHub
+
+## Funcionalidades da aplicação web
+
+### Autenticação
+
+O VetAmigos permite:
+
+- Registar utilizadores.
+- Iniciar sessão.
+- Terminar sessão.
+- Manter a sessão iniciada.
+- Consultar o perfil.
+- Proteger páginas e endpoints da API.
+
+### API REST de animais
+
+| Método | Endpoint | Funcionalidade |
+|--------|----------|----------------|
+| GET | `/api/animais` | Listar animais ativos |
+| GET | `/api/animais/<id>` | Consultar um animal |
+| POST | `/api/animais` | Registar um animal |
+| PUT | `/api/animais/<id>` | Atualizar um animal |
+| DELETE | `/api/animais/<id>` | Arquivar um animal |
+
+O arquivo lógico permite manter o histórico clínico dos animais.
+
+Os endpoints exigem autenticação. Os pedidos que modificam dados também exigem proteção CSRF.
+
+### Agendamento de consultas
+
+- Seleção de um animal registado e ativo.
+- Identificação automática do tutor.
+- Seleção da data e hora.
+- Registo do motivo da consulta.
+- Validação de datas futuras.
+- Gravação no SQLite.
+- Proteção com Flask-Login e Flask-WTF.
+
+### Ficha de detalhe dos animais
+
+A interface utiliza Bootstrap 5 e Jinja2, com três separadores:
+
+**Dados Gerais**
+- Nome
+- Espécie
+- Raça
+- Data de nascimento
+- Peso
+- Estado ativo/inativo
+- Fotografia, quando disponível
+
+**Consultas**
+- Histórico de consultas
+- Data e hora
+- Estado
+- Motivo
+- Veterinário, quando disponível
+
+**Proprietário**
+- Nome
+- Telefone
+- Email
+- NIF
+- Endereço, quando disponível
+
+A interface adapta-se a computadores, tablets e telemóveis.
+
+## Estrutura principal do projeto
+
+```text
+VetAmigos/
+├── src/
+│   ├── controllers/
+│   ├── models/
+│   ├── repositories/
+│   ├── services/
+│   └── views/
+├── templates/
+│   ├── animais/
+│   ├── auth/
+│   ├── consultas/
+│   ├── macros/
+│   └── partials/
+├── scripts/
+├── tests/
+├── app.py
+├── animal_pages.py
+├── api_animais.py
+├── extensions.py
+├── forms.py
+├── models.py
+├── main.py
+├── main_gui.py
+├── requirements.txt
+├── .env.example
+└── README.md
 ```
 
+## Instalação da aplicação web
 
-## 2. Clonar o repositório
+### 1. Clonar o repositório
 
 ```bash
 git clone https://github.com/DanielCardosoSilva/VetAmigos.git
-```
-
-## Entrar na pasta do projeto:
-
-```bash
 cd VetAmigos
 ```
 
-## 3. Executar a aplicação
+É necessário ter Python e Git instalados.
 
-```bash
+### 2. Criar um ambiente virtual
+
+No Windows PowerShell:
+
+```powershell
+python -m venv .venv
+```
+
+### 3. Instalar as dependências
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 4. Configurar as variáveis de ambiente
+
+Criar o ficheiro `.env` a partir do exemplo:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Gerar uma chave secreta aleatória:
+
+```powershell
+$chave = python -c "import secrets; print(secrets.token_urlsafe(32))"
+Set-Content -Path .env -Value "VETAMIGOS_FLASK_SECRET=$chave"
+```
+
+**Importante:** nunca publicar o ficheiro `.env` no GitHub.
+
+### 5. Preparar a base de dados
+
+A aplicação cria automaticamente as tabelas em falta quando é inicializada.
+
+Para atualizar bases de dados web anteriores à implementação do agendamento:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/migrar_consultas.py
+```
+
+Este comando acrescenta a coluna `motivo` à tabela `consulta`, se necessário, sem eliminar os registos existentes.
+
+### 6. Iniciar o servidor Flask
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+Aceder a:
+
+http://127.0.0.1:5000
+
+Na primeira utilização, abrir:
+
+http://127.0.0.1:5000/registo
+
+Criar uma conta e iniciar sessão.
+
+## Páginas da aplicação web
+
+| Página | Endereço |
+|--------|----------|
+| Página inicial | `/` |
+| Registo | `/registo` |
+| Login | `/login` |
+| Perfil | `/perfil` |
+| Lista de animais | `/animais` |
+| Detalhe de animal | `/animais/<id>` |
+| Agendar consulta | `/consultas/novo` |
+
+O logout utiliza um pedido POST protegido por CSRF.
+
+## Aplicações Python
+
+O projeto também contém as aplicações Python anteriores à interface web.
+
+### Interface de linha de comandos
+
+```powershell
 python main.py
 ```
 
+### Interface gráfica Tkinter
 
-Na primeira execução, o sistema inicializa a base de dados SQLite e permite criar a conta inicial de proprietário, caso ainda não exista.
-
-Após o registo, é possível iniciar sessão e aceder às funcionalidades disponíveis para o respetivo perfil.
-
-
-# Testes unitários
-
-O projeto utiliza a biblioteca unittest do Python.
-
-Para testar as camadas isoladamente, são utilizados objetos MagicMock, que simulam dependências como repositórios e serviços sem exigir operações reais na base de dados.
-
-
-## Na raiz do projeto:
-
-```bash
-python -m unittest discover -s tests -p "test_*.py" -v
+```powershell
+python main_gui.py
 ```
 
-Executar um ficheiro de testes específico
+Estas aplicações podem utilizar configurações e dados diferentes dos da aplicação Flask.
 
+## Testes
 
-## Por exemplo:
+O projeto contém uma pasta `tests/`.
 
-```bash
-python -m unittest tests.test_consulta -v
+Para executar testes automatizados com pytest, quando disponível:
+
+```powershell
+python -m pytest
 ```
 
+Foram também realizados testes de integração da aplicação web, incluindo:
 
-Os testes permitem verificar regras de negócio, validações, chamadas entre componentes e o comportamento esperado das operações.
+- Proteção de páginas com Flask-Login.
+- Proteção da API contra acessos anónimos.
+- Atualização de animais.
+- Abertura do formulário de consultas.
+- Agendamento e gravação no SQLite.
+- Validação CSRF.
+- Instalação das dependências num ambiente virtual limpo.
 
+## Notas importantes
 
+- A base de dados SQLite da aplicação web é independente da utilizada pelas aplicações CLI/Tkinter, salvo configuração específica.
+- Os ficheiros locais de bases de dados não devem ser incluídos no repositório.
+- A chave Flask deve ser configurada individualmente por cada instalação.
+- A aplicação Flask utiliza o servidor de desenvolvimento, não destinado a produção.
+- Campos ainda não existentes nos modelos são apresentados na interface como informação não registada.
 
-# Desenvolvimento
+## Equipa
 
-Projeto: VetAmigos — Sistema de Gestão Veterinária
+Projeto VetAmigos desenvolvido em grupo:
 
-Equipa: Alexandre Petarli, Daniel Silva, David Branco e Regina Silva
+- Daniel Silva
+- Alexandre Petarli
+- David Branco
+- Regina Silva
 
-Finalidade: Projeto IEFP de desenvolvimento de software, com aplicação de programação orientada a objetos, arquitetura MVC, persistência de dados e testes unitários.
+## Contexto académico
+
+Projeto desenvolvido no âmbito do Curso de Python do IEFP, incluindo exercícios da UFCD 10789 — Programação Web com Flask.
+
+A plataforma continua em desenvolvimento e poderá receber novas funcionalidades e melhorias.
+git add README.md
+git commit -m "docs: consolidar documentacao CLI Tkinter e Flask"
+git push -u origin docs/atualizar-readme
