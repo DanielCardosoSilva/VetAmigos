@@ -161,6 +161,9 @@ def destino_seguro(destino):
 # API REST do Alexandre.
 app.register_blueprint(animais_api)
 
+from animal_pages import animais_paginas
+app.register_blueprint(animais_paginas)
+
 
 # Rotas de autenticação.
 @app.route("/registo", methods=["GET", "POST"])
