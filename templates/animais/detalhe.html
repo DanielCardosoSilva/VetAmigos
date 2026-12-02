@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}{{ animal.nome }} | VetAmigos{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{{ url_for('animais_paginas.listar_animais_pagina') }}">Animais</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ animal.nome }}</li>
+</ol></nav>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-4">
+  <h1 class="h2 mb-0">{{ animal.nome }}</h1>
+  <span class="badge rounded-pill {{ 'text-bg-success' if animal.ativo else 'text-bg-secondary' }}">{{ 'Ativo' if animal.ativo else 'Inativo' }}</span>
+  <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#ajudaModal"><i class="bi bi-info-circle"></i> Sobre esta ficha</button>
+</div>
+<div class="card animal-card">
+  <div class="card-body">
+    <ul class="nav nav-tabs flex-wrap" id="animalTabs" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" id="dados-tab" data-bs-toggle="tab" data-bs-target="#dados" type="button" role="tab" aria-controls="dados" aria-selected="true"><i class="bi bi-clipboard2-heart me-1"></i>Dados Gerais</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" id="consultas-tab" data-bs-toggle="tab" data-bs-target="#consultas" type="button" role="tab" aria-controls="consultas" aria-selected="false"><i class="bi bi-calendar-check me-1"></i>Consultas <span class="badge text-bg-light">{{ consultas|length }}</span></button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" id="dono-tab" data-bs-toggle="tab" data-bs-target="#dono" type="button" role="tab" aria-controls="dono" aria-selected="false"><i class="bi bi-person-vcard me-1"></i>Proprietário</button></li>
+    </ul>
+    <div class="tab-content pt-4" id="animalTabsContent">
+      <section class="tab-pane fade show active" id="dados" role="tabpanel" aria-labelledby="dados-tab" tabindex="0">
+        <div class="row g-4">
+          <div class="col-md-6 col-lg-4"><div class="info-label">Nome</div><strong>{{ animal.nome }}</strong></div>
+          <div class="col-md-6 col-lg-4"><div class="info-label">Espécie</div><strong>{{ animal.especie }}</strong></div>
+          <div class="col-md-6 col-lg-4"><div class="info-label">Raça</div><strong>{{ animal.raca or 'Não registada' }}</strong></div>
+          <div class="col-md-6 col-lg-4"><div class="info-label">Data de nascimento</div><strong>{{ animal.data_nascimento.strftime('%d/%m/%Y') if animal.data_nascimento else 'Não registada' }}</strong></div>
+          <div class="col-md-6 col-lg-4"><div class="info-label">Peso</div><strong>{{ ('%.2f kg'|format(animal.peso)) if animal.peso is not none else 'Não registado' }}</strong></div>
+          <div class="col-md-6 col-lg-4"><div class="info-label">Identificador</div><strong>#{{ animal.id }}</strong></div>
+          <div class="col-12 col-md-6 col-lg-4"><div class="info-label mb-2">Fotografia</div>
+            <div class="photo-placeholder d-flex flex-column justify-content-center align-items-center text-secondary p-4 text-center" role="img" aria-label="Fotografia não registada">
+              <i class="bi bi-image fs-1"></i><span>Fotografia não registada</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="tab-pane fade" id="consultas" role="tabpanel" aria-labelledby="consultas-tab" tabindex="0">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"><h2 class="h5 mb-0">Histórico de consultas</h2><a class="btn btn-primary btn-sm" href="{{ url_for('consultas_novo') }}">Agendar consulta</a></div>
+        {% if consultas %}
+          <div class="accordion" id="historicoConsultas">
+            {% for consulta in consultas %}
+              <div class="accordion-item">
+                <h3 class="accordion-header" id="consultaCab{{ consulta.id }}">
+                  <button class="accordion-button {{ '' if loop.first else 'collapsed' }}" type="button" data-bs-toggle="collapse" data-bs-target="#consultaCorpo{{ consulta.id }}" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="consultaCorpo{{ consulta.id }}">
+                    <span class="me-2">{{ consulta.horario.strftime('%d/%m/%Y %H:%M') if consulta.horario else 'Data não registada' }}</span>
+                    <span class="badge text-bg-info">{{ consulta.estado }}</span>
+                  </button>
+                </h3>
+                <div id="consultaCorpo{{ consulta.id }}" class="accordion-collapse collapse {{ 'show' if loop.first else '' }}" aria-labelledby="consultaCab{{ consulta.id }}" data-bs-parent="#historicoConsultas">
+                  <div class="accordion-body">
+                    <p class="mb-2"><strong>Motivo:</strong> {{ consulta.motivo or 'Não registado' }}</p>
+                    <p class="mb-2"><strong>Veterinário:</strong> Não registado</p>
+                    {% if consulta.diagnostico %}<p class="mb-2"><strong>Diagnóstico:</strong> {{ consulta.diagnostico }}</p>{% endif %}
+                    {% if consulta.tratamento %}<p class="mb-0"><strong>Tratamento:</strong> {{ consulta.tratamento }}</p>{% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}<div class="alert alert-info">Este animal ainda não tem consultas registadas.</div>{% endif %}
+      </section>
+      <section class="tab-pane fade" id="dono" role="tabpanel" aria-labelledby="dono-tab" tabindex="0">
+        {% if animal.dono %}
+          <div class="row g-4">
+            <div class="col-md-6 col-lg-4"><div class="info-label">Nome</div><strong>{{ animal.dono.nome }}</strong></div>
+            <div class="col-md-6 col-lg-4"><div class="info-label">Telefone</div><strong>{{ animal.dono.telefone or 'Não registado' }}</strong></div>
+            <div class="col-md-6 col-lg-4"><div class="info-label">Email</div><strong>{{ animal.dono.email or 'Não registado' }}</strong></div>
+            <div class="col-md-6 col-lg-4"><div class="info-label">NIF</div><strong>{{ animal.dono.nif }}</strong></div>
+            <div class="col-md-6 col-lg-4"><div class="info-label">Endereço</div><strong>Não registado</strong></div>
+          </div>
+        {% else %}<div class="alert alert-warning">Este animal não tem proprietário associado.</div>{% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="ajudaModal" tabindex="-1" aria-labelledby="ajudaModalTitulo" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="ajudaModalTitulo">Sobre a ficha do animal</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+  <div class="modal-body">Consulta os dados gerais, o histórico clínico e os contactos do proprietário. A fotografia, o endereço e o veterinário ainda não são guardados no modelo web atual.</div>
+  <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button></div>
+</div></div></div>
+{% endblock %}

@@ -1,84 +1,28 @@
-
-{% extends "base.html" %}
-
+{% extends 'base.html' %}
+{% from 'macros/forms.html' import campo %}
+{% block title %}Agendar consulta | VetAmigos{% endblock %}
 {% block content %}
-<div class="card">
-    <h2>Agendar Consulta Veterinária</h2>
-
-    <p>
-        Preencha os dados para agendar uma nova
-        consulta no VetAmigos.
-    </p>
-
-    <form method="POST" novalidate>
-        {{ form.hidden_tag() }}
-
-        <label for="animal_id">
-            {{ form.animal_id.label.text }}
-        </label>
-
-        {{ form.animal_id(id="animal_id") }}
-
-        {% for erro in form.animal_id.errors %}
-            <p style="color: #c62828;">{{ erro }}</p>
-        {% endfor %}
-
-        <label for="tutor">
-            {{ form.tutor.label.text }}
-        </label>
-
-        {{ form.tutor(
-            id="tutor",
-            placeholder="Preenchido automaticamente",
-            readonly=True
-        ) }}
-
-        <label for="data_hora">
-            {{ form.data_hora.label.text }}
-        </label>
-
-        {{ form.data_hora(id="data_hora") }}
-
-        {% for erro in form.data_hora.errors %}
-            <p style="color: #c62828;">{{ erro }}</p>
-        {% endfor %}
-
-        <label for="motivo">
-            {{ form.motivo.label.text }}
-        </label>
-
-        {{ form.motivo(
-            id="motivo",
-            rows="5",
-            style="width:100%; box-sizing:border-box;"
-        ) }}
-
-        {% for erro in form.motivo.errors %}
-            <p style="color: #c62828;">{{ erro }}</p>
-        {% endfor %}
-
-        {{ form.submit() }}
-    </form>
-
-    <p>
-        <a href="{{ url_for('index') }}">
-            Voltar ao início
-        </a>
-    </p>
-</div>
-
+<div class="row justify-content-center"><div class="col-lg-8"><div class="card animal-card"><div class="card-body p-4">
+<h1 class="h3 mb-2">Agendar Consulta Veterinária</h1>
+<p class="text-secondary">Preencha os dados para agendar uma consulta no VetAmigos.</p>
+<form method="POST" novalidate>
+  {{ form.hidden_tag() }}
+  {{ campo(form.animal_id, 'form-select') }}
+  {{ campo(form.tutor) }}
+  {{ campo(form.data_hora) }}
+  {{ campo(form.motivo) }}
+  {{ form.submit(class='btn btn-primary') }}
+  <a class="btn btn-link" href="{{ url_for('index') }}">Voltar ao início</a>
+</form>
+</div></div></div></div>
+{% endblock %}
+{% block scripts %}
 <script>
-    const tutores = {{ tutores | tojson }};
-
-    const animalSelect = document.getElementById("animal_id");
-    const tutorInput = document.getElementById("tutor");
-
-    function atualizarTutor() {
-        const animalId = animalSelect.value;
-        tutorInput.value = tutores[animalId] || "";
-    }
-
-    animalSelect.addEventListener("change", atualizarTutor);
-    atualizarTutor();
+  const tutores = {{ tutores | tojson }};
+  const seletor = document.getElementById('animal_id');
+  const tutor = document.getElementById('tutor');
+  function atualizarTutor() { if (seletor && tutor) tutor.value = tutores[seletor.value] || ''; }
+  if (seletor) seletor.addEventListener('change', atualizarTutor);
+  atualizarTutor();
 </script>
 {% endblock %}

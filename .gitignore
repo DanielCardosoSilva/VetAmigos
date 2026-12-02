@@ -46,3 +46,6 @@ htmlcov/
 # Ficheiros de sistema
 .DS_Store
 Thumbs.db
+
+# Backups locais da Sessão 6
+.sessao6_backup/
