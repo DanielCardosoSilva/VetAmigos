@@ -15,6 +15,9 @@ from flask_login import (
     LoginManager, login_user, logout_user,
     login_required, current_user
 )
+from flask_wtf.csrf import validate_csrf
+from wtforms.validators import ValidationError
+from forms import ConsultaForm
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
@@ -78,11 +81,12 @@ def adicionar_csrf():
     return {"csrf_token": gerar_csrf}
 
 
+
 @app.before_request
 def verificar_acesso_e_csrf():
     """Protege a API e valida pedidos que modificam dados."""
 
-    # Os endpoints da API exigem autenticação.
+    # A API exige autenticação.
     if request.endpoint and request.endpoint.startswith(
         "animais_api."
     ):
@@ -91,14 +95,25 @@ def verificar_acesso_e_csrf():
                 "erro": "Autenticação necessária."
             }), 401
 
-    # Pedidos de leitura não modificam dados.
+    # Pedidos GET não precisam de token CSRF.
     if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
         return None
 
+    # Consultas: validar o token próprio do Flask-WTF.
+    if request.endpoint == "consultas_novo":
+        try:
+            validate_csrf(request.form.get("csrf_token"))
+        except ValidationError:
+            abort(
+                400,
+                description="Token CSRF inválido ou ausente."
+            )
+
+        return None
+
+    # Restantes rotas: manter a proteção CSRF existente.
     esperado = session.get("_csrf_token", "")
 
-    # Pedidos JSON usam o cabeçalho X-CSRF-Token.
-    # Formulários HTML enviam o campo _csrf_token.
     recebido = (
         request.headers.get("X-CSRF-Token", "")
         or request.form.get("_csrf_token", "")
@@ -116,9 +131,13 @@ def verificar_acesso_e_csrf():
                 "erro": "Token CSRF inválido ou ausente."
             }), 400
 
-        abort(400, description="Token CSRF inválido ou ausente.")
+        abort(
+            400,
+            description="Token CSRF inválido ou ausente."
+        )
 
     return None
+
 
 
 def destino_seguro(destino):
@@ -272,6 +291,98 @@ def index():
 def perfil():
     """Apresenta o perfil do utilizador autenticado."""
     return render_template("perfil.html")
+
+
+@app.route("/consultas/novo", methods=["GET", "POST"])
+@login_required
+def consultas_novo():
+    """Permite agendar consultas para animais ativos."""
+
+    # Apenas animais ativos com um tutor associado.
+    animais = (
+        db.session.query(Animal)
+        .filter_by(ativo=True)
+        .order_by(Animal.nome)
+        .all()
+    )
+
+    animais = [
+        animal for animal in animais
+        if animal.dono is not None
+    ]
+
+    form = ConsultaForm()
+
+    # Preencher as opções do formulário.
+    form.animal_id.choices = [
+        (
+            animal.id,
+            f"{animal.nome} - {animal.dono.nome}"
+        )
+        for animal in animais
+    ]
+
+    # Associar cada animal ao nome do seu tutor.
+    tutores = {
+        str(animal.id): animal.dono.nome
+        for animal in animais
+    }
+
+    if form.validate_on_submit():
+
+        animal = db.session.get(
+            Animal,
+            form.animal_id.data
+        )
+
+        # Validar novamente a associação na base de dados.
+        if (
+            animal is None
+            or not animal.ativo
+            or animal.dono is None
+        ):
+            flash(
+                "O animal selecionado não está disponível.",
+                "warning"
+            )
+
+        else:
+            nova_consulta = Consulta(
+                animal_id=animal.id,
+                horario=form.data_hora.data,
+                motivo=form.motivo.data.strip(),
+                estado="Agendada"
+            )
+
+            try:
+                db.session.add(nova_consulta)
+                db.session.commit()
+
+            except Exception:
+                db.session.rollback()
+
+                app.logger.exception(
+                    "Erro ao guardar o agendamento."
+                )
+
+                flash(
+                    "Não foi possível agendar a consulta.",
+                    "error"
+                )
+
+            else:
+                flash(
+                    "Consulta agendada com sucesso!",
+                    "success"
+                )
+
+                return redirect(url_for("index"))
+
+    return render_template(
+        "consultas/novo.html",
+        form=form,
+        tutores=tutores
+    )
 
 
 # Criar tabelas em falta na base de dados web.
