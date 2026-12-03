@@ -4,31 +4,57 @@
 from datetime import datetime
 
 from flask_login import UserMixin
-from werkzeug.security import (
-    generate_password_hash,
-    check_password_hash
-)
+from werkzeug.security import generate_password_hash, check_password_hash
 
 from extensions import db
 
 
 class Utilizador(UserMixin, db.Model):
-    """Representa um utilizador autenticável da aplicação Flask."""
+    """Conta de funcionário da aplicação web."""
 
     __tablename__ = "utilizadores"
+
+    TIPOS_VALIDOS = (
+        "Proprietario",
+        "MedicoVeterinario",
+        "Rececionista",
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     nome = db.Column(db.String(150), nullable=False)
     email = db.Column(db.String(254), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    tipo = db.Column(db.String(30), nullable=True)
+
+    ativo = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+        server_default=db.text("0"),
+    )
 
     def set_password(self, password):
-        """Guarda exclusivamente o hash da palavra-passe."""
+        """Armazena apenas o hash da palavra-passe."""
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
-        """Verifica a palavra-passe através do hash armazenado."""
+        """Valida a palavra-passe."""
         return check_password_hash(self.password_hash, password)
+
+    @property
+    def tem_perfil_valido(self):
+        return self.tipo in self.TIPOS_VALIDOS
+
+    @property
+    def is_active(self):
+        """Impede autenticação de contas inativas ou sem perfil."""
+        return bool(self.ativo and self.tem_perfil_valido)
+
+    def __repr__(self):
+        return (
+            f"<Utilizador #{self.id}, "
+            f"tipo={self.tipo}, ativo={self.ativo}>"
+        )
 
 
 class Cliente(db.Model):
@@ -43,11 +69,12 @@ class Cliente(db.Model):
     email = db.Column(db.String(150), nullable=True)
 
     animais = db.relationship(
-        "Animal", backref="dono", lazy=True
+        "Animal",
+        backref="dono",
+        lazy=True,
     )
 
     def __repr__(self):
-        """Apresenta uma representação simples do cliente."""
         return f"<Cliente {self.nome} ({self.nif})>"
 
 
@@ -66,19 +93,23 @@ class Animal(db.Model):
     cliente_id = db.Column(
         db.Integer,
         db.ForeignKey("cliente.id"),
-        nullable=True
+        nullable=True,
     )
 
     ativo = db.Column(
-        db.Boolean, nullable=False, default=True
+        db.Boolean,
+        nullable=False,
+        default=True,
     )
 
     consultas = db.relationship(
-        "Consulta", backref="animal", lazy=True
+        "Consulta",
+        backref="animal",
+        lazy=True,
     )
 
     def to_dict(self):
-        """Converte os campos do animal para um dicionário JSON."""
+        """Converte os campos do animal para JSON."""
         return {
             "id": self.id,
             "nome": self.nome,
@@ -90,11 +121,10 @@ class Animal(db.Model):
             ),
             "peso": self.peso,
             "cliente_id": self.cliente_id,
-            "ativo": self.ativo
+            "ativo": self.ativo,
         }
 
     def __repr__(self):
-        """Apresenta uma representação simples do animal."""
         return f"<Animal {self.nome} ({self.especie})>"
 
 
@@ -108,24 +138,24 @@ class Consulta(db.Model):
     animal_id = db.Column(
         db.Integer,
         db.ForeignKey("animal.id"),
-        nullable=False
+        nullable=False,
     )
 
     horario = db.Column(
         db.DateTime,
         default=datetime.utcnow,
-        nullable=False
+        nullable=False,
     )
 
     motivo = db.Column(
         db.Text,
-        nullable=True
+        nullable=True,
     )
 
     estado = db.Column(
         db.String(30),
         default="Agendada",
-        nullable=False
+        nullable=False,
     )
 
     diagnostico = db.Column(db.Text, nullable=True)
@@ -133,5 +163,4 @@ class Consulta(db.Model):
     custo = db.Column(db.Float, nullable=True)
 
     def __repr__(self):
-        """Apresenta uma representação simples da consulta."""
         return f"<Consulta #{self.id} - Animal {self.animal_id}>"

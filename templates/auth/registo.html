@@ -2,31 +2,84 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="card">
-    <h2>Criar conta</h2>
+<div class="card mx-auto" style="max-width: 650px;">
+    <div class="card-body p-4">
 
-    <form method="POST">
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <h1 class="h3 mb-3">
+            Configuração inicial da clínica
+        </h1>
 
-        <label for="nome">Nome</label>
-        <input type="text" name="nome" id="nome" maxlength="150" required>
+        <p class="text-muted">
+            Esta opção só está disponível antes de existir
+            qualquer conta. A primeira conta será o
+            <strong>Proprietário</strong>.
+        </p>
 
-        <label for="email">Email</label>
-        <input type="email" name="email" id="email" maxlength="254" required>
+        <form method="POST">
 
-        <label for="password">Palavra-passe</label>
-        <input type="password" name="password" id="password"
-               minlength="8" required>
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="{{ csrf_token() }}"
+            >
 
-        <label for="confirmar">Confirmar palavra-passe</label>
-        <input type="password" name="confirmar" id="confirmar" required>
+            <label for="nome">Nome</label>
 
-        <button type="submit">Registar</button>
-    </form>
+            <input
+                type="text"
+                name="nome"
+                id="nome"
+                maxlength="150"
+                required
+                autocomplete="name"
+            >
 
-    <p>
-        Já tens conta?
-        <a href="{{ url_for('auth_login') }}">Iniciar sessão</a>
-    </p>
+            <label for="email">Email</label>
+
+            <input
+                type="email"
+                name="email"
+                id="email"
+                maxlength="254"
+                required
+                autocomplete="email"
+            >
+
+            <label for="password">Palavra-passe</label>
+
+            <input
+                type="password"
+                name="password"
+                id="password"
+                minlength="8"
+                required
+                autocomplete="new-password"
+            >
+
+            <label for="confirmar">
+                Confirmar palavra-passe
+            </label>
+
+            <input
+                type="password"
+                name="confirmar"
+                id="confirmar"
+                minlength="8"
+                required
+                autocomplete="new-password"
+            >
+
+            <button class="btn btn-primary" type="submit">
+                Criar conta de Proprietário
+            </button>
+        </form>
+
+        <p class="mt-3">
+            <a href="{{ url_for('auth_login') }}">
+                Já tenho conta
+            </a>
+        </p>
+
+    </div>
 </div>
 {% endblock %}
