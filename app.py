@@ -30,12 +30,59 @@ load_dotenv()
 app = Flask(__name__)
 
 # Configuração da aplicação.
-chave = os.environ.get("VETAMIGOS_FLASK_SECRET", "")
+def obter_chave_secreta():
+    """Devolve uma chave persistente para a instalacao local."""
 
-if len(chave.encode("utf-8")) < 32:
-    raise RuntimeError(
-        "Defina VETAMIGOS_FLASK_SECRET com pelo menos 32 bytes."
+    # Uma chave definida explicitamente tem prioridade.
+    configurada = os.environ.get(
+        "VETAMIGOS_FLASK_SECRET", ""
+    ).strip()
+
+    if configurada:
+        if len(configurada.encode("utf-8")) < 32:
+            raise RuntimeError(
+                "VETAMIGOS_FLASK_SECRET deve ter pelo menos 32 bytes."
+            )
+
+        return configurada
+
+    # Sem configuracao explicita, usar uma chave local persistente.
+    os.makedirs(app.instance_path, exist_ok=True)
+
+    caminho = os.path.join(
+        app.instance_path,
+        ".flask_secret_key"
     )
+
+    # Criar o ficheiro apenas se ainda nao existir.
+    # O modo de criacao exclusiva evita substituir uma chave existente.
+    try:
+        descritor = os.open(
+            caminho,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+            0o600
+        )
+    except FileExistsError:
+        pass
+    else:
+        with os.fdopen(descritor, "w", encoding="utf-8") as destino:
+            destino.write(secrets.token_urlsafe(48) + "\n")
+
+    # Nas execucoes seguintes, recuperar a mesma chave.
+    with open(caminho, "r", encoding="utf-8") as origem:
+        chave_local = origem.read().strip()
+
+    if len(chave_local.encode("utf-8")) < 32:
+        raise RuntimeError(
+            "A chave secreta local e invalida. "
+            "Verifique o ficheiro em instance/."
+        )
+
+    return chave_local
+
+
+chave = obter_chave_secreta()
+
 
 app.config.update(
     SECRET_KEY=chave,
