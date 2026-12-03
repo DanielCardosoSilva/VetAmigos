@@ -1,0 +1,116 @@
+
+{% extends "base.html" %}
+
+{% block title %}Editar consulta — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="card mx-auto" style="max-width: 760px;">
+    <div class="card-body p-4">
+
+        <h1 class="h3 mb-3">Editar agendamento</h1>
+
+        <p class="text-muted">
+            Consulta #{{ consulta.id }} —
+            {{ consulta.animal.nome if consulta.animal else "Animal não encontrado" }}
+        </p>
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="mb-3">
+                <label for="horario" class="form-label">
+                    Data e hora
+                </label>
+
+                <input
+                    type="datetime-local"
+                    name="horario"
+                    id="horario"
+                    class="form-control"
+                    required
+                    value="{{ request.form.get('horario', consulta.horario.strftime('%Y-%m-%dT%H:%M')) }}"
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="veterinario_id" class="form-label">
+                    Médico Veterinário responsável
+                </label>
+
+                {% set escolhido = request.form.get('veterinario_id', consulta.veterinario_id|string if consulta.veterinario_id else '') %}
+
+                <select
+                    class="form-select"
+                    name="veterinario_id"
+                    id="veterinario_id"
+                >
+                    <option value="">Não atribuído</option>
+
+                    {% for vet in veterinarios %}
+                        <option
+                            value="{{ vet.id }}"
+                            {% if escolhido|string == vet.id|string %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ vet.nome }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <div class="form-text">
+                    Só o veterinário atribuído poderá concluir
+                    clinicamente a consulta.
+                </div>
+
+                {% if not veterinarios %}
+                    <div class="alert alert-warning mt-2">
+                        Não existem Médicos Veterinários ativos.
+                        É necessário criar ou ativar um funcionário
+                        deste perfil.
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <label for="motivo" class="form-label">
+                    Motivo da consulta
+                </label>
+
+                <textarea
+                    name="motivo"
+                    id="motivo"
+                    class="form-control"
+                    rows="4"
+                    maxlength="5000"
+                    required
+                >{{ request.form.get('motivo', consulta.motivo or '') }}</textarea>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <button type="submit" class="btn btn-primary">
+                    Guardar alterações
+                </button>
+
+                <a
+                    class="btn btn-outline-secondary"
+                    href="{{ url_for('consultas_paginas.detalhe_consulta', consulta_id=consulta.id) }}"
+                >
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -4,19 +4,18 @@
 from datetime import datetime
 
 from flask_wtf import FlaskForm
-
 from wtforms import (
+    DateTimeLocalField,
     SelectField,
     StringField,
-    DateTimeLocalField,
+    SubmitField,
     TextAreaField,
-    SubmitField
 )
-
 from wtforms.validators import (
     DataRequired,
     Length,
-    ValidationError
+    NumberRange,
+    ValidationError,
 )
 
 
@@ -27,13 +26,30 @@ class ConsultaForm(FlaskForm):
         "Animal",
         coerce=int,
         validators=[
-            DataRequired(message="Selecione um animal.")
-        ]
+            DataRequired(message="Selecione um animal."),
+        ],
     )
 
     tutor = StringField(
         "Tutor",
-        render_kw={"readonly": True}
+        validators=[
+            DataRequired(message="O tutor é obrigatório."),
+            Length(max=100),
+        ],
+    )
+
+    veterinario_id = SelectField(
+        "Médico Veterinário responsável",
+        coerce=int,
+        validators=[
+            DataRequired(
+                message="Selecione um Médico Veterinário."
+            ),
+            NumberRange(
+                min=1,
+                message="Selecione um Médico Veterinário válido."
+            ),
+        ],
     )
 
     data_hora = DateTimeLocalField(
@@ -41,9 +57,9 @@ class ConsultaForm(FlaskForm):
         format="%Y-%m-%dT%H:%M",
         validators=[
             DataRequired(
-                message="Selecione a data e hora da consulta."
-            )
-        ]
+                message="Indique a data e hora da consulta."
+            ),
+        ],
     )
 
     motivo = TextAreaField(
@@ -53,18 +69,22 @@ class ConsultaForm(FlaskForm):
                 message="Indique o motivo da consulta."
             ),
             Length(
-                min=5,
-                max=1000,
-                message="O motivo deve ter entre 5 e 1000 caracteres."
-            )
-        ]
+                min=3,
+                max=5000,
+                message="O motivo deve ter entre 3 e 5000 caracteres.",
+            ),
+        ],
     )
 
     submit = SubmitField("Agendar Consulta")
 
     def validate_data_hora(self, campo):
         """Impede agendamentos para datas passadas."""
-        if campo.data and campo.data <= datetime.now():
+
+        if campo.data is None:
+            return
+
+        if campo.data <= datetime.now():
             raise ValidationError(
                 "A consulta deve ser agendada para uma data futura."
             )

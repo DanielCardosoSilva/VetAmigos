@@ -1,0 +1,111 @@
+
+{% extends "base.html" %}
+
+{% block title %}Receita #{{ receita.id }} — VetAmigos{% endblock %}
+
+{% block content %}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('receitas_paginas.listar_receitas') }}">
+                Receitas Médicas
+            </a>
+        </li>
+
+        <li class="breadcrumb-item active">
+            Receita #{{ receita.id }}
+        </li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="h3 mb-0">Receita Médica #{{ receita.id }}</h1>
+
+    <span class="badge text-bg-success">
+        Emitida
+    </span>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+
+        <h2 class="h5 mb-4">Dados da receita</h2>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <span class="text-muted d-block">Animal</span>
+                <strong>{{ receita.animal.nome }}</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="text-muted d-block">
+                    Médico Veterinário
+                </span>
+                <strong>{{ receita.veterinario.nome }}</strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="text-muted d-block">
+                    Data de emissão
+                </span>
+                <strong>
+                    {{ receita.data_emissao.strftime("%d/%m/%Y %H:%M") }}
+                </strong>
+            </div>
+
+            <div class="col-md-4">
+                <span class="text-muted d-block">Consulta</span>
+                <a
+                    href="{{ url_for('consultas_paginas.detalhe_consulta', consulta_id=receita.consulta_id) }}"
+                >
+                    Consulta #{{ receita.consulta_id }}
+                </a>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-4">
+
+        <h2 class="h5 mb-3">Medicamentos prescritos</h2>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Medicamento</th>
+                        <th>Apresentação</th>
+                        <th>Quantidade</th>
+                        <th>Posologia</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in receita.itens %}
+                    <tr>
+                        <td>{{ item.medicamento.nome }}</td>
+                        <td>{{ item.medicamento.apresentacao }}</td>
+                        <td>
+                            {{ item.quantidade }}
+                            {{ item.medicamento.unidade }}
+                        </td>
+                        <td>{{ item.posologia }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="h6 mt-4">Observações</h3>
+
+        <p class="mb-0">
+            {{ receita.observacoes or "Não registadas" }}
+        </p>
+
+    </div>
+</div>
+
+{% endblock %}

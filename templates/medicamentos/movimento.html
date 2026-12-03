@@ -1,0 +1,103 @@
+
+{% extends "base.html" %}
+
+{% block title %}Movimento de Stock — VetAmigos{% endblock %}
+
+{% block content %}
+<div class="card mx-auto" style="max-width: 720px;">
+    <div class="card-body p-4">
+
+        <h1 class="h3 mb-3">Movimento de stock</h1>
+
+        <p>
+            <strong>Medicamento:</strong> {{ medicamento.nome }}
+        </p>
+
+        <p>
+            <strong>Stock atual:</strong>
+            {{ medicamento.quantidade }} {{ medicamento.unidade }}
+        </p>
+
+        <form method="POST">
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="mb-3">
+                <label for="tipo" class="form-label">
+                    Tipo de movimento
+                </label>
+
+                <select class="form-select"
+                        id="tipo"
+                        name="tipo"
+                        required>
+                    <option value="">Selecione</option>
+                    <option value="Entrada"
+                        {% if request.form.get('tipo') == 'Entrada' %}selected{% endif %}>
+                        Entrada de stock
+                    </option>
+                    <option value="Saida"
+                        {% if request.form.get('tipo') == 'Saida' %}selected{% endif %}>
+                        Saída de stock
+                    </option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="quantidade" class="form-label">
+                    Quantidade
+                </label>
+
+                <input
+                    type="number"
+                    class="form-control"
+                    id="quantidade"
+                    name="quantidade"
+                    min="1"
+                    max="1000000000"
+                    step="1"
+                    required
+                    value="{{ request.form.get('quantidade', '') }}"
+                >
+            </div>
+
+            <div class="mb-4">
+                <label for="motivo" class="form-label">
+                    Motivo do movimento
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    name="motivo"
+                    id="motivo"
+                    maxlength="300"
+                    placeholder="Ex.: Receção de encomenda"
+                    required
+                    value="{{ request.form.get('motivo', '') }}"
+                >
+            </div>
+
+            <div class="alert alert-info">
+                Os movimentos ficam registados no histórico
+                e não podem ser apagados por este formulário.
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">
+                    Guardar movimento
+                </button>
+
+                <a class="btn btn-outline-secondary"
+                   href="{{ url_for('medicamentos_paginas.detalhe_medicamento', medicamento_id=medicamento.id) }}">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+
+    </div>
+</div>
+{% endblock %}

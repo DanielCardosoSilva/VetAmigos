@@ -1,13 +1,13 @@
 
-<nav
-    class="navbar navbar-expand-lg navbar-dark"
-    aria-label="Navegação principal"
->
+<nav class="navbar navbar-expand-lg navbar-dark"
+     aria-label="Navegação principal">
+
     <div class="container">
 
         <a
             class="navbar-brand fw-bold"
             href="{{ url_for('index') }}"
+            aria-label="VetAmigos — Página inicial"
         >
             <i class="bi bi-heart-pulse me-2"></i>
             VetAmigos
@@ -31,44 +31,78 @@
 
                 {% if current_user.is_authenticated %}
 
-                    <li class="nav-item">
-                        <a
-                            class="nav-link"
-                            href="{{ url_for('index') }}"
-                        >
-                            Início
-                        </a>
-                    </li>
-
                     {% if current_user.tipo in ('Proprietario', 'Rececionista') %}
                         <li class="nav-item">
-                            <a
-                                class="nav-link"
-                                href="{{ url_for('animais_paginas.listar_animais_pagina') }}"
-                            >
+                            <a class="nav-link"
+                               href="{{ url_for('clientes_paginas.listar_clientes') }}">
+                                Clientes
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ url_for('animais_paginas.listar_animais_pagina') }}">
                                 Animais
                             </a>
                         </li>
                     {% endif %}
 
                     <li class="nav-item">
-                        <a
-                            class="nav-link"
-                            href="{{ url_for('consultas_novo') }}"
-                        >
-                            Agendar consulta
+                        <a class="nav-link"
+                           href="{{ url_for('consultas_paginas.listar_consultas') }}">
+                            Consultas
                         </a>
                     </li>
 
-                    {% if current_user.tipo == 'Proprietario' %}
+                    {% if current_user.tipo in ('Proprietario', 'MedicoVeterinario') %}
+
                         <li class="nav-item">
-                            <a
-                                class="nav-link"
-                                href="{{ url_for('funcionarios_lista') }}"
-                            >
+                            <a class="nav-link"
+                               href="{{ url_for('vacinas_paginas.listar_vacinas') }}">
+                                Vacinação
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ url_for('medicamentos_paginas.listar_medicamentos') }}">
+                                Medicamentos
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ url_for('receitas_paginas.listar_receitas') }}">
+                                Receitas
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% if current_user.tipo in ('Proprietario', 'Rececionista') %}
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ url_for('faturas_paginas.listar_faturas') }}">
+                                Faturação
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% if current_user.tipo == 'Proprietario' %}
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ url_for('relatorios_paginas.painel_relatorios') }}">
+                                Relatórios
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ url_for('funcionarios_lista') }}">
                                 Funcionários
                             </a>
                         </li>
+
                     {% endif %}
 
                 {% endif %}
@@ -127,8 +161,6 @@
                 {% endif %}
 
             </div>
-
         </div>
-
     </div>
 </nav>

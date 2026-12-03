@@ -1,28 +1,134 @@
-{% extends 'base.html' %}
-{% from 'macros/forms.html' import campo %}
-{% block title %}Agendar consulta | VetAmigos{% endblock %}
+
+{% extends "base.html" %}
+{% from "macros/forms.html" import campo %}
+
+{% block title %}Agendar Consulta — VetAmigos{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-8"><div class="card animal-card"><div class="card-body p-4">
-<h1 class="h3 mb-2">Agendar Consulta Veterinária</h1>
-<p class="text-secondary">Preencha os dados para agendar uma consulta no VetAmigos.</p>
-<form method="POST" novalidate>
-  {{ form.hidden_tag() }}
-  {{ campo(form.animal_id, 'form-select') }}
-  {{ campo(form.tutor) }}
-  {{ campo(form.data_hora) }}
-  {{ campo(form.motivo) }}
-  {{ form.submit(class='btn btn-primary') }}
-  <a class="btn btn-link" href="{{ url_for('index') }}">Voltar ao início</a>
-</form>
-</div></div></div></div>
+
+<div class="card mx-auto" style="max-width: 760px;">
+    <div class="card-body p-4">
+
+        <h1 class="h3 mb-3">
+            Agendar Consulta Veterinária
+        </h1>
+
+        <p class="text-muted">
+            Selecione o animal, o Médico Veterinário responsável
+            e a data pretendida para a consulta.
+        </p>
+
+        {% if not form.animal_id.choices %}
+
+            <div class="alert alert-warning">
+                Não existem animais ativos com um tutor associado.
+
+                <a href="{{ url_for('animais_paginas.listar_animais_pagina') }}">
+                    Consultar animais
+                </a>
+            </div>
+
+        {% endif %}
+
+        {% if not veterinarios %}
+
+            <div class="alert alert-warning">
+                Não existem Médicos Veterinários ativos.
+                É necessário criar ou ativar uma conta de
+                Médico Veterinário antes de agendar consultas.
+
+                {% if current_user.tipo == "Proprietario" %}
+                    <a href="{{ url_for('funcionarios_lista') }}">
+                        Gerir funcionários
+                    </a>
+                {% endif %}
+            </div>
+
+        {% endif %}
+
+        <form method="POST" novalidate>
+
+            {{ form.hidden_tag() }}
+
+            {{ campo(form.animal_id, "form-select") }}
+
+            <div class="mb-3">
+                {{ form.tutor.label(class="form-label fw-medium") }}
+
+                {{ form.tutor(
+                    class="form-control",
+                    readonly=true,
+                    placeholder="Preenchido automaticamente"
+                ) }}
+
+                {% for erro in form.tutor.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ erro }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            {{ campo(form.veterinario_id, "form-select") }}
+
+            <div class="form-text mb-3">
+                O profissional selecionado será responsável
+                por registar o resultado clínico e concluir
+                esta consulta.
+            </div>
+
+            {{ campo(form.data_hora) }}
+
+            {{ campo(form.motivo) }}
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+
+                <button
+                    class="btn btn-primary"
+                    type="submit"
+                    {% if not form.animal_id.choices or not veterinarios %}
+                        disabled
+                    {% endif %}
+                >
+                    <i class="bi bi-calendar-plus me-1"></i>
+                    Agendar Consulta
+                </button>
+
+                <a
+                    class="btn btn-outline-secondary"
+                    href="{{ url_for('consultas_paginas.listar_consultas') }}"
+                >
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
 {% endblock %}
+
 {% block scripts %}
+
 <script>
-  const tutores = {{ tutores | tojson }};
-  const seletor = document.getElementById('animal_id');
-  const tutor = document.getElementById('tutor');
-  function atualizarTutor() { if (seletor && tutor) tutor.value = tutores[seletor.value] || ''; }
-  if (seletor) seletor.addEventListener('change', atualizarTutor);
-  atualizarTutor();
+document.addEventListener("DOMContentLoaded", function () {
+    const animal = document.getElementById("animal_id");
+    const tutor = document.getElementById("tutor");
+
+    const tutores = {{ tutores | tojson }};
+
+    if (!animal || !tutor) {
+        return;
+    }
+
+    function atualizarTutor() {
+        tutor.value = tutores[animal.value] || "";
+    }
+
+    animal.addEventListener("change", atualizarTutor);
+    atualizarTutor();
+});
 </script>
+
 {% endblock %}

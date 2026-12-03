@@ -24,6 +24,7 @@ class Utilizador(UserMixin, db.Model):
     nome = db.Column(db.String(150), nullable=False)
     email = db.Column(db.String(254), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+
     tipo = db.Column(db.String(30), nullable=True)
 
     ativo = db.Column(
@@ -34,11 +35,9 @@ class Utilizador(UserMixin, db.Model):
     )
 
     def set_password(self, password):
-        """Armazena apenas o hash da palavra-passe."""
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
-        """Valida a palavra-passe."""
         return check_password_hash(self.password_hash, password)
 
     @property
@@ -47,7 +46,6 @@ class Utilizador(UserMixin, db.Model):
 
     @property
     def is_active(self):
-        """Impede autenticação de contas inativas ou sem perfil."""
         return bool(self.ativo and self.tem_perfil_valido)
 
     def __repr__(self):
@@ -58,7 +56,7 @@ class Utilizador(UserMixin, db.Model):
 
 
 class Cliente(db.Model):
-    """Representa um cliente da clínica."""
+    """Cliente da clínica veterinária."""
 
     __tablename__ = "cliente"
 
@@ -79,7 +77,7 @@ class Cliente(db.Model):
 
 
 class Animal(db.Model):
-    """Representa um animal registado na clínica."""
+    """Animal registado na clínica."""
 
     __tablename__ = "animal"
 
@@ -109,7 +107,6 @@ class Animal(db.Model):
     )
 
     def to_dict(self):
-        """Converte os campos do animal para JSON."""
         return {
             "id": self.id,
             "nome": self.nome,
@@ -129,7 +126,7 @@ class Animal(db.Model):
 
 
 class Consulta(db.Model):
-    """Representa uma consulta veterinária."""
+    """Consulta veterinária com informação clínica."""
 
     __tablename__ = "consulta"
 
@@ -147,10 +144,7 @@ class Consulta(db.Model):
         nullable=False,
     )
 
-    motivo = db.Column(
-        db.Text,
-        nullable=True,
-    )
+    motivo = db.Column(db.Text, nullable=True)
 
     estado = db.Column(
         db.String(30),
@@ -162,5 +156,20 @@ class Consulta(db.Model):
     tratamento = db.Column(db.Text, nullable=True)
     custo = db.Column(db.Float, nullable=True)
 
+    # Campos acrescentados pela migração clínica.
+    # A migração existente criou veterinario_id como INTEGER
+    # sem restrição Foreign Key. Mantemos compatibilidade.
+    veterinario_id = db.Column(
+        db.Integer,
+        nullable=True,
+    )
+
+    sumario = db.Column(db.Text, nullable=True)
+    peso_registado = db.Column(db.Float, nullable=True)
+    data_conclusao = db.Column(db.DateTime, nullable=True)
+
     def __repr__(self):
-        return f"<Consulta #{self.id} - Animal {self.animal_id}>"
+        return (
+            f"<Consulta #{self.id} - "
+            f"Animal {self.animal_id} - {self.estado}>"
+        )

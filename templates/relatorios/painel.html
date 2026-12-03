@@ -1,0 +1,342 @@
+
+{% extends "base.html" %}
+
+{% block title %}Relatórios — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Relatórios da clínica</h1>
+    <p class="text-muted mb-0">
+        Resumo administrativo e operacional do VetAmigos
+    </p>
+</div>
+
+<h2 class="h5 mb-3">Indicadores gerais</h2>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+
+    {% for titulo, valor, icone in [
+        ("Clientes", indicadores.clientes, "people"),
+        ("Animais ativos", indicadores.animais_ativos, "heart-pulse"),
+        ("Funcionários ativos", indicadores.funcionarios_ativos, "person-badge"),
+        ("Consultas", indicadores.consultas, "calendar-check"),
+        ("Vacinações", indicadores.vacinacoes, "shield-check"),
+        ("Medicamentos ativos", indicadores.medicamentos_ativos, "capsule"),
+        ("Receitas emitidas", indicadores.receitas, "file-medical"),
+        ("Documentos internos", indicadores.documentos, "receipt")
+    ] %}
+
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body p-3">
+                <div class="text-muted small mb-2">
+                    <i class="bi bi-{{ icone }} me-1"></i>
+                    {{ titulo }}
+                </div>
+
+                <div class="h3 mb-0">
+                    {{ valor }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% endfor %}
+
+</div>
+
+<h2 class="h5 mb-3">Estado das consultas</h2>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body p-3">
+                <div class="text-muted">Agendadas</div>
+                <div class="h3 mb-0">
+                    {{ indicadores.consultas_agendadas }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body p-3">
+                <div class="text-muted">Concluídas</div>
+                <div class="h3 mb-0">
+                    {{ indicadores.consultas_concluidas }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body p-3">
+                <div class="text-muted">Canceladas</div>
+                <div class="h3 mb-0">
+                    {{ indicadores.consultas_canceladas }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-4 mb-4">
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-3">
+                    Medicamentos com stock baixo
+                </h2>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Medicamento</th>
+                                <th>Atual</th>
+                                <th>Mínimo</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for medicamento in medicamentos_stock_baixo %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('medicamentos_paginas.detalhe_medicamento', medicamento_id=medicamento.id) }}">
+                                        {{ medicamento.nome }}
+                                    </a>
+                                </td>
+                                <td>{{ medicamento.quantidade }}</td>
+                                <td>{{ medicamento.stock_minimo }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-muted">
+                                    Sem alertas de stock.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-3">
+                    Próximas doses de vacinação
+                </h2>
+
+                <p class="small text-muted">
+                    Doses previstas nos próximos 30 dias
+                    ou já em atraso.
+                </p>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Animal</th>
+                                <th>Vacina</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for registo in vacinas_proximas %}
+                            <tr>
+                                <td>
+                                    {{ registo.animal.nome }}
+                                </td>
+                                <td>
+                                    {{ registo.nome_vacina }}
+                                </td>
+                                <td>
+                                    {{ registo.proxima_dose.strftime('%d/%m/%Y') }}
+
+                                    {% if registo.proxima_dose < hoje %}
+                                    <span class="badge text-bg-danger">
+                                        Atrasada
+                                    </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-muted">
+                                    Sem doses próximas ou atrasadas.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<h2 class="h5 mb-3">Resumo financeiro</h2>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+
+        <p class="text-muted mb-2">
+            Total dos documentos internos registados
+        </p>
+
+        <div class="h2 mb-3">
+            {{ "%.2f"|format(faturacao_total) }} €
+        </div>
+
+        <div class="alert alert-info mb-4">
+            Este valor representa documentos de faturação
+            registados no sistema, não pagamentos recebidos.
+        </div>
+
+        <h3 class="h6 mb-3">Valores por mês</h3>
+
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Mês</th>
+                        <th>Total registado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for linha in faturacao_mensal %}
+                    <tr>
+                        <td>{{ linha.mes }}</td>
+                        <td>
+                            {{ "%.2f"|format(linha.total) }} €
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2" class="text-muted">
+                            Sem documentos financeiros.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-3">
+                    Consultas recentes
+                </h2>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Consulta</th>
+                                <th>Animal</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for consulta in consultas_recentes %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('consultas_paginas.detalhe_consulta', consulta_id=consulta.id) }}">
+                                        #{{ consulta.id }}
+                                    </a>
+                                </td>
+                                <td>
+                                    {{ consulta.animal.nome if consulta.animal else "—" }}
+                                </td>
+                                <td>{{ consulta.estado }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-muted">
+                                    Sem consultas.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-3">
+                    Documentos recentes
+                </h2>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Documento</th>
+                                <th>Cliente</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for documento in documentos_recentes %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('faturas_paginas.detalhe_fatura', fatura_id=documento.id) }}">
+                                        #{{ documento.id }}
+                                    </a>
+                                </td>
+                                <td>
+                                    {{ documento.cliente.nome }}
+                                </td>
+                                <td>
+                                    {{ "%.2f"|format(documento.total_euros) }} €
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-muted">
+                                    Sem documentos.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
