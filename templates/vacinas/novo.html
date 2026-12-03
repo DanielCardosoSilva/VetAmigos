@@ -1,0 +1,214 @@
+
+{% extends "base.html" %}
+
+{% block title %}Registar Vacinação — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="card mx-auto" style="max-width: 760px;">
+    <div class="card-body p-4">
+
+        <h1 class="h3 mb-3">Registar vacinação</h1>
+
+        <p class="text-muted">
+            Preencha os dados da vacina administrada
+            e identifique o Médico Veterinário responsável.
+        </p>
+
+        {% if not animais %}
+            <div class="alert alert-warning">
+                Não existem animais ativos disponíveis.
+            </div>
+        {% endif %}
+
+        {% if not veterinarios %}
+            <div class="alert alert-warning">
+                Não existem Médicos Veterinários ativos.
+            </div>
+        {% endif %}
+
+        <form method="POST">
+
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="mb-3">
+
+                <label for="animal_id" class="form-label">
+                    Animal
+                </label>
+
+                <select
+                    class="form-select"
+                    name="animal_id"
+                    id="animal_id"
+                    required
+                >
+                    <option value="">Selecione um animal</option>
+
+                    {% for animal in animais %}
+                        <option
+                            value="{{ animal.id }}"
+                            {% if request.form.get('animal_id') == animal.id|string %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ animal.nome }} — {{ animal.especie }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-3">
+
+                <label for="veterinario_id" class="form-label">
+                    Médico Veterinário responsável
+                </label>
+
+                <select
+                    class="form-select"
+                    name="veterinario_id"
+                    id="veterinario_id"
+                    required
+                >
+                    <option value="">Selecione um veterinário</option>
+
+                    {% for vet in veterinarios %}
+                        <option
+                            value="{{ vet.id }}"
+                            {% if request.form.get('veterinario_id') == vet.id|string
+                                  or (not request.form and current_user.tipo == 'MedicoVeterinario' and current_user.id == vet.id) %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ vet.nome }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                {% if current_user.tipo == "MedicoVeterinario" %}
+                    <div class="form-text">
+                        Enquanto Médico Veterinário, só pode
+                        registar administrações realizadas por si.
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+
+                <label for="nome_vacina" class="form-label">
+                    Nome da vacina
+                </label>
+
+                <input
+                    type="text"
+                    name="nome_vacina"
+                    id="nome_vacina"
+                    class="form-control"
+                    maxlength="150"
+                    required
+                    value="{{ request.form.get('nome_vacina', '') }}"
+                >
+            </div>
+
+            <div class="row g-3 mb-3">
+
+                <div class="col-md-6">
+
+                    <label for="data_administracao" class="form-label">
+                        Data de administração
+                    </label>
+
+                    <input
+                        type="date"
+                        name="data_administracao"
+                        id="data_administracao"
+                        class="form-control"
+                        max="{{ hoje }}"
+                        required
+                        value="{{ request.form.get('data_administracao', hoje) }}"
+                    >
+                </div>
+
+                <div class="col-md-6">
+
+                    <label for="proxima_dose" class="form-label">
+                        Próxima dose
+                    </label>
+
+                    <input
+                        type="date"
+                        name="proxima_dose"
+                        id="proxima_dose"
+                        class="form-control"
+                        value="{{ request.form.get('proxima_dose', '') }}"
+                    >
+
+                    <div class="form-text">
+                        Opcional, se existir reforço previsto.
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mb-3">
+
+                <label for="lote" class="form-label">
+                    Lote da vacina
+                </label>
+
+                <input
+                    type="text"
+                    name="lote"
+                    id="lote"
+                    class="form-control"
+                    maxlength="100"
+                    value="{{ request.form.get('lote', '') }}"
+                >
+            </div>
+
+            <div class="mb-4">
+
+                <label for="observacoes" class="form-label">
+                    Observações
+                </label>
+
+                <textarea
+                    name="observacoes"
+                    id="observacoes"
+                    rows="4"
+                    maxlength="5000"
+                    class="form-control"
+                >{{ request.form.get('observacoes', '') }}</textarea>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <button
+                    class="btn btn-primary"
+                    type="submit"
+                    {% if not animais or not veterinarios %}
+                        disabled
+                    {% endif %}
+                >
+                    Guardar vacinação
+                </button>
+
+                <a
+                    class="btn btn-outline-secondary"
+                    href="{{ url_for('vacinas_paginas.listar_vacinas') }}"
+                >
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,183 @@
+
+{% extends "base.html" %}
+
+{% block title %}Consulta #{{ consulta.id }} — VetAmigos{% endblock %}
+
+{% block content %}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('consultas_paginas.listar_consultas') }}">
+                Consultas
+            </a>
+        </li>
+        <li class="breadcrumb-item active">
+            Consulta #{{ consulta.id }}
+        </li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Consulta #{{ consulta.id }}</h1>
+        <p class="text-muted mb-0">
+            {{ consulta.horario.strftime("%d/%m/%Y às %H:%M") }}
+        </p>
+    </div>
+
+    {% if consulta.estado == "Agendada" %}
+        <span class="badge text-bg-info">Agendada</span>
+    {% elif consulta.estado == "Cancelada" %}
+        <span class="badge text-bg-secondary">Cancelada</span>
+    {% elif consulta.estado == "Concluida" %}
+        <span class="badge text-bg-success">Concluída</span>
+    {% else %}
+        <span class="badge text-bg-secondary">
+            {{ consulta.estado }}
+        </span>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-4">Dados da consulta</h2>
+
+                <p>
+                    <span class="text-muted d-block">Animal</span>
+                    <strong>
+                        {{ consulta.animal.nome if consulta.animal else "Não encontrado" }}
+                    </strong>
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Proprietário</span>
+                    <strong>
+                        {% if consulta.animal and consulta.animal.dono %}
+                            {{ consulta.animal.dono.nome }}
+                        {% else %}
+                            Não associado
+                        {% endif %}
+                    </strong>
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Veterinário responsável</span>
+                    <strong>
+                        {{ veterinario.nome if veterinario else "Não atribuído" }}
+                    </strong>
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Motivo</span>
+                    {{ consulta.motivo or "Não registado" }}
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Custo</span>
+                    <strong>
+                        {% if consulta.custo is not none %}
+                            {{ "%.2f"|format(consulta.custo) }} €
+                        {% else %}
+                            Não registado
+                        {% endif %}
+                    </strong>
+                </p>
+
+                <p class="mb-0">
+                    <span class="text-muted d-block">Data de conclusão</span>
+                    {% if consulta.data_conclusao %}
+                        {{ consulta.data_conclusao.strftime("%d/%m/%Y %H:%M") }}
+                    {% else %}
+                        Não registada
+                    {% endif %}
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body p-4">
+
+                <h2 class="h5 mb-4">Informação clínica</h2>
+
+                <p>
+                    <span class="text-muted d-block">Sumário clínico</span>
+                    {{ consulta.sumario or "Não registado" }}
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Diagnóstico</span>
+                    {{ consulta.diagnostico or "Não registado" }}
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Tratamento</span>
+                    {{ consulta.tratamento or "Não registado" }}
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Peso observado</span>
+                    {% if consulta.peso_registado is not none %}
+                        {{ "%.2f"|format(consulta.peso_registado) }} kg
+                    {% else %}
+                        Não registado
+                    {% endif %}
+                </p>
+
+                {% if consulta.estado == "Agendada" %}
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+
+                        <a
+                            class="btn btn-outline-primary"
+                            href="{{ url_for('consultas_paginas.editar_consulta', consulta_id=consulta.id) }}"
+                        >
+                            Editar agendamento
+                        </a>
+
+                        {% if pode_concluir %}
+                            <a
+                                class="btn btn-success"
+                                href="{{ url_for('consultas_paginas.concluir_consulta', consulta_id=consulta.id) }}"
+                            >
+                                Concluir consulta
+                            </a>
+                        {% endif %}
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('consultas_paginas.cancelar_consulta', consulta_id=consulta.id) }}"
+                            onsubmit="return confirm('Pretende cancelar esta consulta?');"
+                        >
+                            <input
+                                type="hidden"
+                                name="_csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <button
+                                type="submit"
+                                class="btn btn-outline-danger"
+                            >
+                                Cancelar consulta
+                            </button>
+                        </form>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,99 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ cliente.nome }} — VetAmigos{% endblock %}
+
+{% block content %}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('clientes_paginas.listar_clientes') }}">
+                Clientes
+            </a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">
+            {{ cliente.nome }}
+        </li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="h3 mb-0">{{ cliente.nome }}</h1>
+
+    <a
+        class="btn btn-primary"
+        href="{{ url_for('clientes_paginas.editar_cliente', cliente_id=cliente.id) }}"
+    >
+        <i class="bi bi-pencil-square me-1"></i>
+        Editar cliente
+    </a>
+</div>
+
+<div class="row g-4">
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-4">Dados do cliente</h2>
+
+                <p class="mb-3">
+                    <span class="text-muted d-block">Nome</span>
+                    <strong>{{ cliente.nome }}</strong>
+                </p>
+
+                <p class="mb-3">
+                    <span class="text-muted d-block">NIF</span>
+                    <strong>{{ cliente.nif }}</strong>
+                </p>
+
+                <p class="mb-3">
+                    <span class="text-muted d-block">Telefone</span>
+                    <strong>{{ cliente.telefone or "Não registado" }}</strong>
+                </p>
+
+                <p class="mb-0">
+                    <span class="text-muted d-block">Email</span>
+                    <strong>{{ cliente.email or "Não registado" }}</strong>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-4">
+                    Animais associados
+                    <span class="badge bg-primary ms-1">{{ animais|length }}</span>
+                </h2>
+
+                {% for animal in animais %}
+                <div class="d-flex justify-content-between align-items-center border-bottom py-3 gap-2">
+                    <div>
+                        <strong>{{ animal.nome }}</strong>
+                        <div class="small text-muted">{{ animal.especie }}</div>
+                        <span class="badge bg-{{ 'success' if animal.ativo else 'secondary' }}">
+                            {{ "Ativo" if animal.ativo else "Inativo" }}
+                        </span>
+                    </div>
+
+                    <a
+                        class="btn btn-outline-primary btn-sm"
+                        href="{{ url_for('animais_paginas.detalhe_animal', animal_id=animal.id) }}"
+                    >
+                        Ver ficha
+                    </a>
+                </div>
+                {% else %}
+                <p class="text-muted">
+                    Este cliente ainda não tem animais associados.
+                </p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

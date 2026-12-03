@@ -1,0 +1,609 @@
+
+{% extends "base.html" %}
+
+{% block title %}Nova Receita — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="card mx-auto" style="max-width: 1000px;">
+    <div class="card-body p-4">
+
+        <h1 class="h3 mb-3">Emitir receita médica</h1>
+
+        <p class="text-muted">
+            Selecione uma consulta concluída por si e
+            indique os medicamentos prescritos.
+        </p>
+
+        <div class="alert alert-info">
+            Ao emitir a receita, as quantidades serão
+            descontadas automaticamente do stock da clínica.
+
+            Se algum medicamento não tiver stock suficiente,
+            a receita não será emitida.
+        </div>
+
+        {% if not consultas %}
+            <div class="alert alert-warning">
+                Não existem consultas concluídas por si
+                disponíveis para selecionar.
+            </div>
+        {% endif %}
+
+        {% if not medicamentos %}
+            <div class="alert alert-warning">
+                Não existem medicamentos ativos com
+                stock disponível.
+            </div>
+        {% endif %}
+
+        <form method="POST" id="formReceita">
+
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="mb-4">
+                <label for="consulta_id" class="form-label">
+                    Consulta / Animal
+                </label>
+
+                <select
+                    class="form-select"
+                    name="consulta_id"
+                    id="consulta_id"
+                    required
+                >
+                    <option value="">
+                        Selecione uma consulta
+                    </option>
+
+                    {% for consulta in consultas %}
+                        <option
+                            value="{{ consulta.id }}"
+                            {% if request.form.get('consulta_id') == consulta.id|string %}
+                                selected
+                            {% endif %}
+                        >
+                            Consulta #{{ consulta.id }} —
+                            {{ consulta.animal.nome }} —
+                            {{ consulta.horario.strftime("%d/%m/%Y") }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="h5 mb-0">
+                    Medicamentos prescritos
+                </h2>
+
+                <span
+                    id="contadorMedicamentos"
+                    class="badge text-bg-secondary"
+                    aria-live="polite"
+                >
+                    1 medicamento
+                </span>
+            </div>
+
+            <div id="listaMedicamentos">
+
+                {% for linha in linhas %}
+
+                    <div class="medicamento-linha border rounded p-3 mb-3">
+
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+
+                            <h3 class="h6 mb-0 medicamento-titulo">
+                                Medicamento {{ loop.index }}
+                            </h3>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-danger btn-sm remover-medicamento"
+                                {% if linhas|length == 1 %}
+                                    hidden
+                                {% endif %}
+                            >
+                                <i class="bi bi-trash me-1"></i>
+                                Remover
+                            </button>
+
+                        </div>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Medicamento
+                                </label>
+
+                                <select
+                                    class="form-select medicamento-select"
+                                    name="medicamento_id"
+                                    required
+                                >
+                                    <option value="">
+                                        Selecione um medicamento
+                                    </option>
+
+                                    {% for medicamento in medicamentos %}
+
+                                        <option
+                                            value="{{ medicamento.id }}"
+                                            data-stock="{{ medicamento.quantidade }}"
+                                            {% if linha.medicamento_id == medicamento.id|string %}
+                                                selected
+                                            {% endif %}
+                                        >
+                                            {{ medicamento.nome }} —
+                                            {{ medicamento.quantidade }}
+                                            {{ medicamento.unidade }}
+                                            disponíveis
+                                        </option>
+
+                                    {% endfor %}
+                                </select>
+
+                            </div>
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+                                    Quantidade
+                                </label>
+
+                                <input
+                                    type="number"
+                                    name="quantidade"
+                                    class="form-control medicamento-quantidade"
+                                    min="1"
+                                    max="1000000000"
+                                    step="1"
+                                    required
+                                    value="{{ linha.quantidade }}"
+                                >
+
+                            </div>
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+                                    Posologia
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="posologia"
+                                    class="form-control"
+                                    maxlength="500"
+                                    placeholder="Ex.: 1 por dia"
+                                    required
+                                    value="{{ linha.posologia }}"
+                                >
+
+                            </div>
+
+                        </div>
+
+                        <div
+                            class="text-danger small mt-2 aviso-medicamento"
+                            aria-live="polite"
+                            hidden
+                        ></div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="mb-4">
+                <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    id="adicionarMedicamento"
+                >
+                    <i class="bi bi-plus-circle me-1"></i>
+                    Adicionar medicamento
+                </button>
+
+                <div class="form-text mt-2">
+                    Pode adicionar até {{ max_medicamentos }}
+                    medicamentos diferentes à mesma receita.
+                </div>
+            </div>
+
+            <div class="mb-4">
+
+                <label for="observacoes" class="form-label">
+                    Observações da receita
+                </label>
+
+                <textarea
+                    class="form-control"
+                    name="observacoes"
+                    id="observacoes"
+                    rows="3"
+                    maxlength="5000"
+                >{{ request.form.get('observacoes', '') }}</textarea>
+
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <button
+                    class="btn btn-primary"
+                    type="submit"
+                    id="emitirReceita"
+                    {% if not consultas or not medicamentos %}
+                        disabled
+                    {% endif %}
+                >
+                    <i class="bi bi-file-earmark-medical me-1"></i>
+                    Emitir receita e descontar stock
+                </button>
+
+                <a
+                    class="btn btn-outline-secondary"
+                    href="{{ url_for('receitas_paginas.listar_receitas') }}"
+                >
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- Modelo utilizado para criar novas linhas -->
+<template id="modeloMedicamento">
+
+    <div class="medicamento-linha border rounded p-3 mb-3">
+
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+
+            <h3 class="h6 mb-0 medicamento-titulo">
+                Medicamento
+            </h3>
+
+            <button
+                type="button"
+                class="btn btn-outline-danger btn-sm remover-medicamento"
+            >
+                <i class="bi bi-trash me-1"></i>
+                Remover
+            </button>
+
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+
+                <label class="form-label">
+                    Medicamento
+                </label>
+
+                <select
+                    class="form-select medicamento-select"
+                    name="medicamento_id"
+                    required
+                >
+                    <option value="">
+                        Selecione um medicamento
+                    </option>
+
+                    {% for medicamento in medicamentos %}
+                        <option
+                            value="{{ medicamento.id }}"
+                            data-stock="{{ medicamento.quantidade }}"
+                        >
+                            {{ medicamento.nome }} —
+                            {{ medicamento.quantidade }}
+                            {{ medicamento.unidade }}
+                            disponíveis
+                        </option>
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Quantidade
+                </label>
+
+                <input
+                    type="number"
+                    name="quantidade"
+                    class="form-control medicamento-quantidade"
+                    min="1"
+                    max="1000000000"
+                    step="1"
+                    required
+                >
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label">
+                    Posologia
+                </label>
+
+                <input
+                    type="text"
+                    name="posologia"
+                    class="form-control"
+                    maxlength="500"
+                    placeholder="Ex.: 1 por dia"
+                    required
+                >
+
+            </div>
+
+        </div>
+
+        <div
+            class="text-danger small mt-2 aviso-medicamento"
+            aria-live="polite"
+            hidden
+        ></div>
+
+    </div>
+
+</template>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const formulario = document.getElementById("formReceita");
+    const lista = document.getElementById("listaMedicamentos");
+    const modelo = document.getElementById("modeloMedicamento");
+
+    const botaoAdicionar = document.getElementById(
+        "adicionarMedicamento"
+    );
+
+    const contador = document.getElementById(
+        "contadorMedicamentos"
+    );
+
+    const maximo = {{ max_medicamentos | tojson }};
+
+    if (!formulario || !lista || !modelo || !botaoAdicionar) {
+        return;
+    }
+
+    function obterLinhas() {
+        return Array.from(
+            lista.querySelectorAll(".medicamento-linha")
+        );
+    }
+
+    function atualizarLinhas() {
+
+        const linhas = obterLinhas();
+        const total = linhas.length;
+
+        linhas.forEach(function (linha, indice) {
+
+            const titulo = linha.querySelector(
+                ".medicamento-titulo"
+            );
+
+            const remover = linha.querySelector(
+                ".remover-medicamento"
+            );
+
+            titulo.textContent = "Medicamento " + (indice + 1);
+
+            remover.hidden = total === 1;
+        });
+
+        contador.textContent =
+            total + (total === 1
+                ? " medicamento"
+                : " medicamentos");
+
+        botaoAdicionar.disabled = total >= maximo;
+    }
+
+    function validarMedicamentos() {
+
+        const linhas = obterLinhas();
+        const selecionados = new Set();
+
+        let valido = true;
+
+        // Limpar primeiro os erros anteriores.
+        linhas.forEach(function (linha) {
+
+            const select = linha.querySelector(
+                ".medicamento-select"
+            );
+
+            const quantidade = linha.querySelector(
+                ".medicamento-quantidade"
+            );
+
+            const aviso = linha.querySelector(
+                ".aviso-medicamento"
+            );
+
+            select.setCustomValidity("");
+            quantidade.setCustomValidity("");
+
+            aviso.textContent = "";
+            aviso.hidden = true;
+        });
+
+        linhas.forEach(function (linha) {
+
+            const select = linha.querySelector(
+                ".medicamento-select"
+            );
+
+            const quantidade = linha.querySelector(
+                ".medicamento-quantidade"
+            );
+
+            const aviso = linha.querySelector(
+                ".aviso-medicamento"
+            );
+
+            const id = select.value;
+
+            if (!id) {
+                return;
+            }
+
+            // Impedir medicamentos repetidos.
+            if (selecionados.has(id)) {
+
+                const mensagem =
+                    "Este medicamento já foi selecionado noutra linha.";
+
+                select.setCustomValidity(mensagem);
+
+                aviso.textContent = mensagem;
+                aviso.hidden = false;
+
+                valido = false;
+                return;
+            }
+
+            selecionados.add(id);
+
+            // Informação de stock mostrada no formulário.
+            const opcao = select.selectedOptions[0];
+
+            if (!opcao || !opcao.dataset.stock) {
+                return;
+            }
+
+            const stock = Number(opcao.dataset.stock);
+            const valor = quantidade.value.trim();
+
+            if (valor === "") {
+                return;
+            }
+
+            const pedido = Number(valor);
+
+            if (
+                !Number.isInteger(pedido)
+                || pedido < 1
+            ) {
+                return;
+            }
+
+            if (pedido > stock) {
+
+                const mensagem =
+                    "Stock insuficiente. Disponíveis: "
+                    + stock + ".";
+
+                quantidade.setCustomValidity(mensagem);
+
+                aviso.textContent = mensagem;
+                aviso.hidden = false;
+
+                valido = false;
+            }
+        });
+
+        return valido;
+    }
+
+    botaoAdicionar.addEventListener("click", function () {
+
+        const linhas = obterLinhas();
+
+        if (linhas.length >= maximo) {
+            return;
+        }
+
+        const novaLinha = modelo.content
+            .firstElementChild.cloneNode(true);
+
+        lista.appendChild(novaLinha);
+
+        atualizarLinhas();
+        validarMedicamentos();
+
+        const novoSelect = novaLinha.querySelector(
+            ".medicamento-select"
+        );
+
+        novoSelect.focus();
+    });
+
+    lista.addEventListener("click", function (evento) {
+
+        const botao = evento.target.closest(
+            ".remover-medicamento"
+        );
+
+        if (!botao) {
+            return;
+        }
+
+        const linhas = obterLinhas();
+
+        if (linhas.length === 1) {
+            return;
+        }
+
+        const linha = botao.closest(
+            ".medicamento-linha"
+        );
+
+        if (linha) {
+            linha.remove();
+        }
+
+        atualizarLinhas();
+        validarMedicamentos();
+    });
+
+    lista.addEventListener("change", function () {
+        validarMedicamentos();
+    });
+
+    lista.addEventListener("input", function () {
+        validarMedicamentos();
+    });
+
+    formulario.addEventListener("submit", function (evento) {
+
+        const valido = validarMedicamentos();
+
+        if (!valido || !formulario.checkValidity()) {
+
+            evento.preventDefault();
+
+            formulario.reportValidity();
+        }
+    });
+
+    atualizarLinhas();
+    validarMedicamentos();
+
+});
+</script>
+
+{% endblock %}

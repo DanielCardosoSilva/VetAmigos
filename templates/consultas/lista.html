@@ -1,0 +1,171 @@
+
+{% extends "base.html" %}
+
+{% block title %}Consultas — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Consultas</h1>
+        <p class="text-muted mb-0">
+            Agendamentos e histórico clínico
+        </p>
+    </div>
+
+    <a
+        class="btn btn-primary"
+        href="{{ url_for('consultas_novo') }}"
+    >
+        <i class="bi bi-calendar-plus me-1"></i>
+        Nova consulta
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-4">
+
+        <form method="GET" class="row g-2 mb-4">
+
+            <div class="col-md-9">
+                <select
+                    class="form-select"
+                    name="estado"
+                    aria-label="Filtrar por estado"
+                >
+                    <option value="">Todas as consultas</option>
+
+                    <option
+                        value="Agendada"
+                        {% if estado_selecionado == "Agendada" %}
+                            selected
+                        {% endif %}
+                    >
+                        Agendadas
+                    </option>
+
+                    <option
+                        value="Concluida"
+                        {% if estado_selecionado == "Concluida" %}
+                            selected
+                        {% endif %}
+                    >
+                        Concluídas
+                    </option>
+
+                    <option
+                        value="Cancelada"
+                        {% if estado_selecionado == "Cancelada" %}
+                            selected
+                        {% endif %}
+                    >
+                        Canceladas
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <button
+                    class="btn btn-primary w-100"
+                    type="submit"
+                >
+                    Filtrar
+                </button>
+            </div>
+
+        </form>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Data e hora</th>
+                        <th>Animal</th>
+                        <th>Proprietário</th>
+                        <th>Estado</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for consulta in consultas %}
+
+                    <tr>
+                        <td>
+                            {{ consulta.horario.strftime("%d/%m/%Y %H:%M") }}
+                        </td>
+
+                        <td>
+                            {{ consulta.animal.nome if consulta.animal else "Não encontrado" }}
+                        </td>
+
+                        <td>
+                            {% if consulta.animal and consulta.animal.dono %}
+                                {{ consulta.animal.dono.nome }}
+                            {% else %}
+                                Não associado
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if consulta.estado == "Agendada" %}
+                                <span class="badge text-bg-info">
+                                    Agendada
+                                </span>
+
+                            {% elif consulta.estado == "Cancelada" %}
+                                <span class="badge text-bg-secondary">
+                                    Cancelada
+                                </span>
+
+                            {% elif consulta.estado == "Concluida" %}
+                                <span class="badge text-bg-success">
+                                    Concluída
+                                </span>
+
+                            {% else %}
+                                <span class="badge text-bg-secondary">
+                                    {{ consulta.estado }}
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a
+                                class="btn btn-outline-primary btn-sm"
+                                href="{{ url_for('consultas_paginas.detalhe_consulta', consulta_id=consulta.id) }}"
+                            >
+                                Ver consulta
+                            </a>
+                        </td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td
+                            colspan="5"
+                            class="text-center text-muted py-4"
+                        >
+                            Não foram encontradas consultas.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="small text-muted mb-0">
+            {{ consultas|length }} consulta(s) encontrada(s).
+        </p>
+
+    </div>
+</div>
+
+{% endblock %}

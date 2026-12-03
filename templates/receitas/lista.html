@@ -1,0 +1,80 @@
+
+{% extends "base.html" %}
+
+{% block title %}Receitas Médicas — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Receitas Médicas</h1>
+        <p class="text-muted mb-0">
+            Prescrições e movimentos de stock associados
+        </p>
+    </div>
+
+    {% if current_user.tipo == "MedicoVeterinario" %}
+        <a
+            href="{{ url_for('receitas_paginas.nova_receita') }}"
+            class="btn btn-primary"
+        >
+            <i class="bi bi-file-earmark-plus me-1"></i>
+            Nova receita
+        </a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-body p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Receita</th>
+                        <th>Data de emissão</th>
+                        <th>Animal</th>
+                        <th>Médico Veterinário</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for receita in receitas %}
+                    <tr>
+                        <td>#{{ receita.id }}</td>
+                        <td>
+                            {{ receita.data_emissao.strftime("%d/%m/%Y %H:%M") }}
+                        </td>
+                        <td>
+                            {{ receita.animal.nome }}
+                        </td>
+                        <td>
+                            {{ receita.veterinario.nome }}
+                        </td>
+                        <td>
+                            <a
+                                class="btn btn-outline-primary btn-sm"
+                                href="{{ url_for('receitas_paginas.detalhe_receita', receita_id=receita.id) }}"
+                            >
+                                Ver receita
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            Ainda não existem receitas emitidas.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="small text-muted mb-0">
+            {{ receitas|length }} receita(s) emitida(s).
+        </p>
+    </div>
+</div>
+
+{% endblock %}

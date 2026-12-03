@@ -1,0 +1,260 @@
+
+{% extends "base.html" %}
+
+{% block title %}Novo Documento — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="card mx-auto" style="max-width: 900px;">
+    <div class="card-body p-4">
+
+        <h1 class="h3 mb-3">Novo documento de faturação</h1>
+
+        <p class="text-muted">
+            Selecione uma consulta concluída que ainda
+            não tenha sido faturada.
+        </p>
+
+        {% if not consulta %}
+
+            <form method="GET">
+
+                <div class="mb-3">
+                    <label class="form-label" for="consulta_id">
+                        Consulta
+                    </label>
+
+                    <select
+                        class="form-select"
+                        id="consulta_id"
+                        name="consulta_id"
+                        required
+                    >
+                        <option value="">
+                            Selecione uma consulta
+                        </option>
+
+                        {% for c in consultas %}
+                        <option value="{{ c.id }}">
+                            Consulta #{{ c.id }} —
+                            {{ c.animal.nome }} —
+                            {{ c.animal.dono.nome }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button
+                    class="btn btn-primary"
+                    type="submit"
+                    {% if not consultas %}disabled{% endif %}
+                >
+                    Continuar
+                </button>
+
+            </form>
+
+            {% if not consultas %}
+            <div class="alert alert-warning mt-3">
+                Não existem consultas concluídas
+                disponíveis para faturação.
+            </div>
+            {% endif %}
+
+        {% else %}
+
+            <div class="alert alert-info">
+                Os medicamentos já foram descontados do stock
+                quando a receita foi emitida. Este documento
+                não realiza novos movimentos de stock.
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <span class="text-muted d-block">Consulta</span>
+                    <strong>#{{ consulta.id }}</strong>
+                </div>
+
+                <div class="col-md-4">
+                    <span class="text-muted d-block">Animal</span>
+                    <strong>{{ consulta.animal.nome }}</strong>
+                </div>
+
+                <div class="col-md-4">
+                    <span class="text-muted d-block">Cliente</span>
+                    <strong>{{ consulta.animal.dono.nome }}</strong>
+                </div>
+            </div>
+
+            <form method="POST" id="formFaturacao">
+
+                <input
+                    type="hidden"
+                    name="_csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="consulta_id"
+                    value="{{ consulta.id }}"
+                >
+
+                <h2 class="h5 mb-3">Serviços e medicamentos</h2>
+
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Quantidade</th>
+                                <th>Preço unitário (€)</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td>
+                                    Consulta veterinária #{{ consulta.id }}
+                                </td>
+                                <td>1</td>
+                                <td>
+                                    <strong>
+                                        {{ "%.2f"|format(consulta.custo) }}
+                                    </strong>
+                                    <div class="small text-muted">
+                                        Valor registado na consulta
+                                    </div>
+                                </td>
+                            </tr>
+
+                            {% for item in itens %}
+                            <tr>
+                                <td>
+                                    {{ item.medicamento.nome }}
+                                    <div class="small text-muted">
+                                        {{ item.medicamento.apresentacao }}
+                                    </div>
+                                </td>
+
+                                <td>{{ item.quantidade }}</td>
+
+                                <td>
+                                    <input
+                                        type="number"
+                                        name="preco_item_{{ item.id }}"
+                                        class="form-control preco-medicamento"
+                                        min="0"
+                                        max="999999.99"
+                                        step="0.01"
+                                        required
+                                        data-quantidade="{{ item.quantidade }}"
+                                        aria-label="Preço de {{ item.medicamento.nome }}"
+                                        value="{{ request.form.get('preco_item_' ~ item.id, '') }}"
+                                    >
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if itens %}
+                <p class="small text-muted">
+                    Introduza o preço por unidade de stock
+                    de cada medicamento prescrito.
+                </p>
+                {% endif %}
+
+                <div class="border-top pt-3 mb-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong>Total estimado</strong>
+
+                        <strong class="h5 mb-0" id="totalFatura">
+                            —
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary" type="submit">
+                        Registar documento
+                    </button>
+
+                    <a
+                        class="btn btn-outline-secondary"
+                        href="{{ url_for('faturas_paginas.listar_faturas') }}"
+                    >
+                        Cancelar
+                    </a>
+                </div>
+
+            </form>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+{% if consulta %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const campos = Array.from(
+        document.querySelectorAll(".preco-medicamento")
+    );
+
+    const total = document.getElementById("totalFatura");
+
+    // Valor enviado pelo servidor apenas para
+    // apresentação; o cálculo definitivo é feito em Python.
+    const custoConsulta = {{ "%.2f"|format(consulta.custo) | tojson }};
+
+    function atualizarTotal() {
+        let centimos = Math.round(
+            Number(custoConsulta) * 100
+        );
+
+        for (const campo of campos) {
+            if (campo.value === "") {
+                total.textContent = "Preencha os preços";
+                return;
+            }
+
+            const preco = Number(campo.value);
+            const quantidade = Number(campo.dataset.quantidade);
+
+            if (
+                !Number.isFinite(preco)
+                || preco < 0
+                || !Number.isInteger(quantidade)
+            ) {
+                total.textContent = "Valor inválido";
+                return;
+            }
+
+            centimos += Math.round(preco * 100) * quantidade;
+        }
+
+        total.textContent = (
+            centimos / 100
+        ).toLocaleString("pt-PT", {
+            style: "currency",
+            currency: "EUR"
+        });
+    }
+
+    campos.forEach(function (campo) {
+        campo.addEventListener("input", atualizarTotal);
+    });
+
+    atualizarTotal();
+});
+</script>
+{% endif %}
+
+{% endblock %}

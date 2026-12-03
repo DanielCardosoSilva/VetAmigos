@@ -1,0 +1,125 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }} — VetAmigos{% endblock %}
+
+{% block content %}
+<div class="card mx-auto" style="max-width: 760px;">
+    <div class="card-body p-4">
+
+        <h1 class="h3 mb-3">{{ titulo }}</h1>
+
+        <form method="POST">
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="mb-3">
+                <label for="nome" class="form-label">
+                    Nome do medicamento
+                </label>
+
+                <input
+                    type="text"
+                    name="nome"
+                    id="nome"
+                    class="form-control"
+                    maxlength="150"
+                    required
+                    value="{{ request.form.get('nome', medicamento.nome if medicamento else '') }}"
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="apresentacao" class="form-label">
+                    Apresentação
+                </label>
+
+                <input
+                    type="text"
+                    name="apresentacao"
+                    id="apresentacao"
+                    class="form-control"
+                    maxlength="100"
+                    placeholder="Ex.: Frasco de 100 ml"
+                    required
+                    value="{{ request.form.get('apresentacao', medicamento.apresentacao if medicamento else '') }}"
+                >
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label for="unidade" class="form-label">
+                        Unidade de stock
+                    </label>
+
+                    {% set unidade = request.form.get('unidade', medicamento.unidade if medicamento else 'unidades') %}
+
+                    <select class="form-select"
+                            id="unidade"
+                            name="unidade"
+                            required>
+                        {% for valor, descricao in [
+                            ('unidades', 'Unidades'),
+                            ('comprimidos', 'Comprimidos'),
+                            ('frascos', 'Frascos'),
+                            ('ampolas', 'Ampolas')
+                        ] %}
+                            <option value="{{ valor }}"
+                                {% if unidade == valor %}selected{% endif %}>
+                                {{ descricao }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="stock_minimo" class="form-label">
+                        Stock mínimo
+                    </label>
+
+                    <input
+                        type="number"
+                        id="stock_minimo"
+                        name="stock_minimo"
+                        class="form-control"
+                        min="0"
+                        max="1000000000"
+                        step="1"
+                        required
+                        value="{{ request.form.get('stock_minimo', medicamento.stock_minimo if medicamento else 0) }}"
+                    >
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="observacoes" class="form-label">
+                    Observações
+                </label>
+
+                <textarea
+                    name="observacoes"
+                    id="observacoes"
+                    class="form-control"
+                    rows="3"
+                    maxlength="5000"
+                >{{ request.form.get('observacoes', medicamento.observacoes or '' if medicamento else '') }}</textarea>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">
+                    Guardar medicamento
+                </button>
+
+                <a class="btn btn-outline-secondary"
+                   href="{{ url_for('medicamentos_paginas.listar_medicamentos') }}">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+
+    </div>
+</div>
+{% endblock %}

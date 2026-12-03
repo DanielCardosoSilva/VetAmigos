@@ -1,0 +1,121 @@
+
+{% extends "base.html" %}
+
+{% block title %}Vacinação — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Vacinação</h1>
+        <p class="text-muted mb-0">
+            Histórico de vacinas e próximas doses
+        </p>
+    </div>
+
+    <a
+        href="{{ url_for('vacinas_paginas.nova_vacina') }}"
+        class="btn btn-primary"
+    >
+        <i class="bi bi-plus-circle me-1"></i>
+        Registar vacinação
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-4">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Animal</th>
+                        <th>Vacina</th>
+                        <th>Administração</th>
+                        <th>Próxima dose</th>
+                        <th>Veterinário</th>
+                        <th>Lote</th>
+                        <th>Observações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for registo in registos %}
+
+                    <tr>
+                        <td>
+                            <strong>{{ registo.animal.nome }}</strong>
+                            <div class="small text-muted">
+                                {{ registo.animal.especie }}
+                            </div>
+                        </td>
+
+                        <td>{{ registo.nome_vacina }}</td>
+
+                        <td>
+                            {{ registo.data_administracao.strftime("%d/%m/%Y") }}
+                        </td>
+
+                        <td>
+                            {% if registo.proxima_dose %}
+
+                                {{ registo.proxima_dose.strftime("%d/%m/%Y") }}
+
+                                {% if registo.proxima_dose < hoje %}
+
+                                    <span class="badge text-bg-danger">
+                                        Em atraso
+                                    </span>
+
+                                {% elif registo.proxima_dose == hoje %}
+
+                                    <span class="badge text-bg-warning">
+                                        Hoje
+                                    </span>
+
+                                {% endif %}
+
+                            {% else %}
+
+                                Não definida
+
+                            {% endif %}
+                        </td>
+
+                        <td>{{ registo.veterinario.nome }}</td>
+
+                        <td>{{ registo.lote or "—" }}</td>
+
+                        <td>
+                            {{ registo.observacoes or "—" }}
+                        </td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td
+                            colspan="7"
+                            class="text-center text-muted py-4"
+                        >
+                            Ainda não existem registos de vacinação.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="small text-muted mb-0 mt-3">
+            {{ registos|length }} registo(s) de vacinação.
+        </p>
+
+    </div>
+</div>
+
+{% endblock %}

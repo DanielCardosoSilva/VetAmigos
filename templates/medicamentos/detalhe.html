@@ -1,0 +1,139 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ medicamento.nome }} — VetAmigos{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('medicamentos_paginas.listar_medicamentos') }}">
+                Medicamentos
+            </a>
+        </li>
+        <li class="breadcrumb-item active">
+            {{ medicamento.nome }}
+        </li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="h3 mb-0">{{ medicamento.nome }}</h1>
+
+    <div class="d-flex flex-wrap gap-2">
+        {% if medicamento.ativo %}
+            <a class="btn btn-outline-primary"
+               href="{{ url_for('medicamentos_paginas.editar_medicamento', medicamento_id=medicamento.id) }}">
+                Editar
+            </a>
+
+            <a class="btn btn-primary"
+               href="{{ url_for('medicamentos_paginas.registar_movimento', medicamento_id=medicamento.id) }}">
+                Registar movimento
+            </a>
+        {% endif %}
+
+        <form method="POST"
+              action="{{ url_for('medicamentos_paginas.alterar_estado', medicamento_id=medicamento.id) }}"
+              onsubmit="return confirm('Pretende alterar o estado deste medicamento?');">
+            <input type="hidden"
+                   name="_csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit"
+                    class="btn btn-outline-secondary">
+                {{ 'Arquivar' if medicamento.ativo else 'Reativar' }}
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-4">Dados do medicamento</h2>
+
+                <p>
+                    <span class="text-muted d-block">Apresentação</span>
+                    <strong>{{ medicamento.apresentacao }}</strong>
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Stock atual</span>
+                    <strong>
+                        {{ medicamento.quantidade }}
+                        {{ medicamento.unidade }}
+                    </strong>
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Stock mínimo</span>
+                    <strong>{{ medicamento.stock_minimo }}</strong>
+                </p>
+
+                <p>
+                    <span class="text-muted d-block">Estado</span>
+
+                    {% if not medicamento.ativo %}
+                        <span class="badge text-bg-secondary">Arquivado</span>
+                    {% elif medicamento.stock_baixo %}
+                        <span class="badge text-bg-warning">Stock baixo</span>
+                    {% else %}
+                        <span class="badge text-bg-success">Disponível</span>
+                    {% endif %}
+                </p>
+
+                <p class="mb-0">
+                    <span class="text-muted d-block">Observações</span>
+                    {{ medicamento.observacoes or 'Não registadas' }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Histórico de movimentos</h2>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Tipo</th>
+                                <th>Qtd.</th>
+                                <th>Stock final</th>
+                                <th>Funcionário</th>
+                                <th>Motivo</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for movimento in movimentos %}
+                            <tr>
+                                <td>
+                                    {{ movimento.data_movimento.strftime('%d/%m/%Y %H:%M') }}
+                                </td>
+                                <td>{{ movimento.tipo }}</td>
+                                <td>{{ movimento.quantidade }}</td>
+                                <td>{{ movimento.stock_final }}</td>
+                                <td>{{ movimento.funcionario.nome }}</td>
+                                <td>{{ movimento.motivo }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-muted">
+                                    Ainda não existem movimentos.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

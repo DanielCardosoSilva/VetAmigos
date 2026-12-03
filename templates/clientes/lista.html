@@ -1,0 +1,88 @@
+
+{% extends "base.html" %}
+
+{% block title %}Clientes — VetAmigos{% endblock %}
+
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Clientes</h1>
+        <p class="text-muted mb-0">Gestão de proprietários dos animais</p>
+    </div>
+
+    <a class="btn btn-primary" href="{{ url_for('clientes_paginas.novo_cliente') }}">
+        <i class="bi bi-person-plus me-1"></i>
+        Novo cliente
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-4">
+
+        <form method="GET" class="row g-2 mb-4">
+            <div class="col-md-9">
+                <input
+                    type="search"
+                    name="q"
+                    class="form-control"
+                    placeholder="Pesquisar por nome ou NIF"
+                    value="{{ pesquisa }}"
+                    aria-label="Pesquisar clientes"
+                >
+            </div>
+
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>
+                    Pesquisar
+                </button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>NIF</th>
+                        <th>Telefone</th>
+                        <th>Email</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for cliente in clientes %}
+                    <tr>
+                        <td class="fw-semibold">{{ cliente.nome }}</td>
+                        <td>{{ cliente.nif }}</td>
+                        <td>{{ cliente.telefone or "—" }}</td>
+                        <td>{{ cliente.email or "—" }}</td>
+                        <td>
+                            <a
+                                href="{{ url_for('clientes_paginas.detalhe_cliente', cliente_id=cliente.id) }}"
+                                class="btn btn-outline-primary btn-sm"
+                            >
+                                Ver ficha
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            Nenhum cliente encontrado.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="text-muted small mt-2">
+            {{ clientes|length }} cliente(s) encontrado(s).
+        </div>
+    </div>
+</div>
+
+{% endblock %}
