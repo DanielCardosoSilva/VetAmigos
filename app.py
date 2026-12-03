@@ -1,44 +1,60 @@
 
-"""Aplicação Flask do VetAmigos com API REST e Flask-Login."""
+"""Aplicação Flask do VetAmigos."""
 
 import os
 import secrets
+
 from hmac import compare_digest
 from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
+
 from flask import (
-    Flask, render_template, request, redirect,
-    url_for, flash, session, abort, jsonify
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    session,
+    abort,
+    jsonify,
 )
+
 from flask_login import (
-    LoginManager, login_user, logout_user,
-    login_required, current_user
+    LoginManager,
+    login_user,
+    logout_user,
+    login_required,
+    current_user,
 )
+
 from flask_wtf.csrf import validate_csrf
 from wtforms.validators import ValidationError
-from forms import ConsultaForm
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models import Animal, Cliente, Consulta, Utilizador
+from forms import ConsultaForm
+from web_permissoes import pode_aceder, exigir_modulo
 from api_animais import animais_api
+from animal_pages import animais_paginas
 
 
 load_dotenv()
 
 app = Flask(__name__)
 
-# Configuração da aplicação.
-def obter_chave_secreta():
-    """Devolve uma chave persistente para a instalacao local."""
 
-    # Uma chave definida explicitamente tem prioridade.
+def obter_chave_secreta():
+    """Obtém a chave configurada ou gera uma chave local persistente."""
+
     configurada = os.environ.get(
         "VETAMIGOS_FLASK_SECRET", ""
     ).strip()
 
     if configurada:
+
         if len(configurada.encode("utf-8")) < 32:
             raise RuntimeError(
                 "VETAMIGOS_FLASK_SECRET deve ter pelo menos 32 bytes."
@@ -46,36 +62,37 @@ def obter_chave_secreta():
 
         return configurada
 
-    # Sem configuracao explicita, usar uma chave local persistente.
     os.makedirs(app.instance_path, exist_ok=True)
 
     caminho = os.path.join(
         app.instance_path,
-        ".flask_secret_key"
+        ".flask_secret_key",
     )
 
-    # Criar o ficheiro apenas se ainda nao existir.
-    # O modo de criacao exclusiva evita substituir uma chave existente.
     try:
         descritor = os.open(
             caminho,
             os.O_WRONLY | os.O_CREAT | os.O_EXCL,
-            0o600
+            0o600,
         )
+
     except FileExistsError:
         pass
+
     else:
-        with os.fdopen(descritor, "w", encoding="utf-8") as destino:
+        with os.fdopen(
+            descritor,
+            "w",
+            encoding="utf-8",
+        ) as destino:
             destino.write(secrets.token_urlsafe(48) + "\n")
 
-    # Nas execucoes seguintes, recuperar a mesma chave.
     with open(caminho, "r", encoding="utf-8") as origem:
         chave_local = origem.read().strip()
 
     if len(chave_local.encode("utf-8")) < 32:
         raise RuntimeError(
-            "A chave secreta local e invalida. "
-            "Verifique o ficheiro em instance/."
+            "A chave secreta local é inválida."
         )
 
     return chave_local
@@ -83,23 +100,22 @@ def obter_chave_secreta():
 
 chave = obter_chave_secreta()
 
-
 app.config.update(
     SECRET_KEY=chave,
     SQLALCHEMY_DATABASE_URI=os.environ.get(
         "VETAMIGOS_WEB_DATABASE",
-        "sqlite:///vetamigos_web.db"
+        "sqlite:///vetamigos_web.db",
     ),
     SQLALCHEMY_TRACK_MODIFICATIONS=False,
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax"
+    SESSION_COOKIE_SAMESITE="Lax",
 )
 
 db.init_app(app)
 
-# Configuração do Flask-Login.
 login_manager = LoginManager()
 login_manager.init_app(app)
+
 login_manager.login_view = "auth_login"
 login_manager.login_message = "Inicie sessão para continuar."
 login_manager.login_message_category = "warning"
@@ -107,15 +123,26 @@ login_manager.login_message_category = "warning"
 
 @login_manager.user_loader
 def load_user(user_id):
-    """Recupera o utilizador identificado na sessão."""
+    """Obtém o funcionário autenticado."""
+
     try:
-        return db.session.get(Utilizador, int(user_id))
+        utilizador = db.session.get(
+            Utilizador,
+            int(user_id),
+        )
+
+        if utilizador and utilizador.is_active:
+            return utilizador
+
     except (ValueError, TypeError):
-        return None
+        pass
+
+    return None
 
 
 def gerar_csrf():
-    """Cria ou recupera um token CSRF da sessão."""
+    """Gera um token CSRF para formulários HTML tradicionais."""
+
     if "_csrf_token" not in session:
         session["_csrf_token"] = secrets.token_urlsafe(32)
 
@@ -123,42 +150,78 @@ def gerar_csrf():
 
 
 @app.context_processor
-def adicionar_csrf():
-    """Disponibiliza csrf_token() aos templates."""
-    return {"csrf_token": gerar_csrf}
+def adicionar_variaveis_templates():
+    """Disponibiliza CSRF e estado da configuração inicial."""
 
+    primeira_conta = (
+        db.session.query(Utilizador.id).first() is None
+    )
+
+    return {
+        "csrf_token": gerar_csrf,
+        "permitir_registo_inicial": primeira_conta,
+    }
 
 
 @app.before_request
 def verificar_acesso_e_csrf():
-    """Protege a API e valida pedidos que modificam dados."""
+    """Protege módulos e valida pedidos que alteram dados."""
 
-    # A API exige autenticação.
-    if request.endpoint and request.endpoint.startswith(
-        "animais_api."
+    endpoint = request.endpoint or ""
+    modulo = None
+
+    if (
+        endpoint.startswith("animais_api.")
+        or endpoint.startswith("animais_paginas.")
     ):
-        if not current_user.is_authenticated:
-            return jsonify({
-                "erro": "Autenticação necessária."
-            }), 401
+        modulo = "animal"
 
-    # Pedidos GET não precisam de token CSRF.
-    if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+    elif endpoint == "consultas_novo":
+        modulo = "consulta"
+
+    if modulo:
+
+        if not current_user.is_authenticated:
+
+            if endpoint.startswith("animais_api."):
+                return jsonify({
+                    "erro": "Autenticação necessária."
+                }), 401
+
+            return login_manager.unauthorized()
+
+        if not pode_aceder(current_user, modulo):
+
+            if endpoint.startswith("animais_api."):
+                return jsonify({
+                    "erro": "Acesso não autorizado."
+                }), 403
+
+            abort(403)
+
+    if request.method not in (
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+    ):
         return None
 
-    # Consultas: validar o token próprio do Flask-WTF.
-    if request.endpoint == "consultas_novo":
+    if endpoint == "consultas_novo":
+
         try:
-            validate_csrf(request.form.get("csrf_token"))
+            validate_csrf(
+                request.form.get("csrf_token")
+            )
+
         except ValidationError:
             abort(
                 400,
-                description="Token CSRF inválido ou ausente."
+                description="Token CSRF inválido ou ausente.",
             )
 
         return None
 
-    # Restantes rotas: manter a proteção CSRF existente.
     esperado = session.get("_csrf_token", "")
 
     recebido = (
@@ -171,24 +234,23 @@ def verificar_acesso_e_csrf():
         or not recebido
         or not compare_digest(esperado, recebido)
     ):
-        if request.endpoint and request.endpoint.startswith(
-            "animais_api."
-        ):
+
+        if endpoint.startswith("animais_api."):
             return jsonify({
                 "erro": "Token CSRF inválido ou ausente."
             }), 400
 
         abort(
             400,
-            description="Token CSRF inválido ou ausente."
+            description="Token CSRF inválido ou ausente.",
         )
 
     return None
 
 
-
 def destino_seguro(destino):
-    """Permite apenas redirecionamentos internos."""
+    """Impede redirecionamentos para sites externos."""
+
     if not destino:
         return None
 
@@ -205,69 +267,97 @@ def destino_seguro(destino):
     return destino
 
 
-# API REST do Alexandre.
-app.register_blueprint(animais_api)
+def validar_conta(nome, email, password, confirmar):
+    """Validação comum às contas de funcionários."""
 
-from animal_pages import animais_paginas
+    if not nome or not email or not password:
+        return "Preencha os campos obrigatórios."
+
+    if (
+        len(nome) > 150
+        or len(email) > 254
+        or "@" not in email
+    ):
+        return "Nome ou email inválido."
+
+    if len(password) < 8:
+        return "A palavra-passe deve ter pelo menos 8 caracteres."
+
+    if password != confirmar:
+        return "As palavras-passe não coincidem."
+
+    return None
+
+
+app.register_blueprint(animais_api)
 app.register_blueprint(animais_paginas)
 
 
-# Rotas de autenticação.
 @app.route("/registo", methods=["GET", "POST"])
 def auth_registo():
-    """Regista um utilizador com palavra-passe protegida."""
-    if current_user.is_authenticated:
-        return redirect(url_for("index"))
+    """Cria o primeiro Proprietário numa instalação sem contas."""
+
+    if db.session.query(Utilizador.id).first() is not None:
+
+        abort(
+            403,
+            description=(
+                "O registo inicial está encerrado. "
+                "Os funcionários são criados pelo Proprietário."
+            ),
+        )
 
     if request.method == "POST":
+
         nome = request.form.get("nome", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         confirmar = request.form.get("confirmar", "")
 
-        if not nome or not email or not password:
-            flash("Preencha todos os campos obrigatórios.", "warning")
+        erro = validar_conta(
+            nome,
+            email,
+            password,
+            confirmar,
+        )
 
-        elif len(nome) > 150 or len(email) > 254 or "@" not in email:
-            flash("Nome ou email inválido.", "warning")
-
-        elif len(password) < 8:
-            flash(
-                "A palavra-passe deve ter pelo menos 8 caracteres.",
-                "warning"
-            )
-
-        elif password != confirmar:
-            flash("As palavras-passe não coincidem.", "warning")
-
-        elif db.session.query(Utilizador).filter_by(
-            email=email
-        ).first():
-            flash("Este email já está registado.", "warning")
+        if erro:
+            flash(erro, "warning")
 
         else:
-            utilizador = Utilizador(
+            proprietario = Utilizador(
                 nome=nome,
-                email=email
+                email=email,
+                tipo="Proprietario",
+                ativo=True,
             )
-            utilizador.set_password(password)
+
+            proprietario.set_password(password)
 
             try:
-                db.session.add(utilizador)
+                if db.session.query(Utilizador.id).first() is not None:
+                    abort(403)
+
+                db.session.add(proprietario)
                 db.session.commit()
 
             except IntegrityError:
                 db.session.rollback()
+
                 flash(
-                    "Não foi possível registar este email.",
-                    "warning"
+                    "Já existe uma conta nesta instalação.",
+                    "warning",
                 )
 
             else:
-                login_user(utilizador)
+                login_user(proprietario)
                 session.pop("_csrf_token", None)
 
-                flash("Conta criada com sucesso.", "success")
+                flash(
+                    "Conta de Proprietário criada com sucesso.",
+                    "success",
+                )
+
                 return redirect(url_for("index"))
 
     return render_template("auth/registo.html")
@@ -275,32 +365,50 @@ def auth_registo():
 
 @app.route("/login", methods=["GET", "POST"])
 def auth_login():
-    """Autentica um utilizador com email e palavra-passe."""
+    """Autentica apenas funcionários ativos e com perfil válido."""
+
     if current_user.is_authenticated:
         return redirect(url_for("index"))
 
     if request.method == "POST":
+
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        utilizador = db.session.query(Utilizador).filter_by(
-            email=email
-        ).first()
+        utilizador = (
+            db.session.query(Utilizador)
+            .filter_by(email=email)
+            .first()
+        )
 
-        if utilizador and utilizador.check_password(password):
+        if (
+            utilizador
+            and utilizador.is_active
+            and utilizador.check_password(password)
+        ):
+
             login_user(
                 utilizador,
-                remember="lembrar" in request.form
+                remember="lembrar" in request.form,
             )
 
             session.pop("_csrf_token", None)
-            flash("Sessão iniciada com sucesso.", "success")
 
-            destino = destino_seguro(request.args.get("next"))
+            flash(
+                "Sessão iniciada com sucesso.",
+                "success",
+            )
+
+            destino = destino_seguro(
+                request.args.get("next")
+            )
 
             return redirect(destino or url_for("index"))
 
-        flash("Email ou palavra-passe incorretos.", "error")
+        flash(
+            "Credenciais inválidas ou conta não autorizada.",
+            "warning",
+        )
 
     return render_template("auth/login.html")
 
@@ -308,22 +416,21 @@ def auth_login():
 @app.route("/logout", methods=["POST"])
 @login_required
 def auth_logout():
-    """Termina a sessão e a autenticação persistente."""
-    logout_user()
+    """Termina a sessão, incluindo a autenticação persistente."""
 
-    # Remove o token CSRF antigo sem apagar as
-    # instruções internas do Flask-Login.
+    logout_user()
     session.pop("_csrf_token", None)
 
     flash("Sessão terminada.", "success")
+
     return redirect(url_for("auth_login"))
 
 
-# Rotas protegidas.
 @app.route("/")
 @login_required
 def index():
     """Apresenta a página principal da clínica."""
+
     total_animais = (
         db.session.query(Animal)
         .filter_by(ativo=True)
@@ -332,23 +439,155 @@ def index():
 
     return render_template(
         "index.html",
-        total_animais=total_animais
+        total_animais=total_animais,
     )
 
 
 @app.route("/perfil")
 @login_required
 def perfil():
-    """Apresenta o perfil do utilizador autenticado."""
+    """Apresenta os dados do funcionário autenticado."""
+
     return render_template("perfil.html")
+
+
+@app.route("/funcionarios")
+@exigir_modulo("funcionario")
+def funcionarios_lista():
+    """Lista os funcionários para o Proprietário."""
+
+    funcionarios = (
+        db.session.query(Utilizador)
+        .order_by(Utilizador.nome)
+        .all()
+    )
+
+    return render_template(
+        "funcionarios/lista.html",
+        funcionarios=funcionarios,
+    )
+
+
+@app.route("/funcionarios/novo", methods=["GET", "POST"])
+@exigir_modulo("funcionario")
+def funcionarios_novo():
+    """Cria contas de Proprietário, Veterinário ou Rececionista."""
+
+    if request.method == "POST":
+
+        nome = request.form.get("nome", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirmar = request.form.get("confirmar", "")
+        tipo = request.form.get("tipo", "")
+
+        erro = validar_conta(
+            nome,
+            email,
+            password,
+            confirmar,
+        )
+
+        # Um Proprietário autenticado pode criar os três perfis.
+        if tipo not in (
+            "Proprietario",
+            "MedicoVeterinario",
+            "Rececionista",
+        ):
+            erro = "Selecione um perfil autorizado."
+
+        if erro:
+            flash(erro, "warning")
+
+        elif (
+            db.session.query(Utilizador)
+            .filter_by(email=email)
+            .first()
+        ):
+            flash(
+                "Já existe um funcionário com esse email.",
+                "warning",
+            )
+
+        else:
+            funcionario = Utilizador(
+                nome=nome,
+                email=email,
+                tipo=tipo,
+                ativo=True,
+            )
+
+            funcionario.set_password(password)
+
+            try:
+                db.session.add(funcionario)
+                db.session.commit()
+
+            except IntegrityError:
+                db.session.rollback()
+
+                flash(
+                    "Não foi possível criar o funcionário.",
+                    "warning",
+                )
+
+            else:
+                flash(
+                    "Funcionário criado com sucesso.",
+                    "success",
+                )
+
+                return redirect(
+                    url_for("funcionarios_lista")
+                )
+
+    return render_template("funcionarios/novo.html")
+
+
+@app.route(
+    "/funcionarios/<int:funcionario_id>/estado",
+    methods=["POST"],
+)
+@exigir_modulo("funcionario")
+def funcionarios_estado(funcionario_id):
+    """Ativa ou desativa uma conta de funcionário."""
+
+    funcionario = db.get_or_404(
+        Utilizador,
+        funcionario_id,
+    )
+
+    if funcionario.id == current_user.id:
+        abort(
+            400,
+            description="Não pode desativar a própria conta.",
+        )
+
+    if funcionario.tipo == "Proprietario":
+        abort(
+            403,
+            description=(
+                "A conta de Proprietário não pode "
+                "ser desativada nesta página."
+            ),
+        )
+
+    funcionario.ativo = not funcionario.ativo
+    db.session.commit()
+
+    flash(
+        "Estado do funcionário atualizado.",
+        "success",
+    )
+
+    return redirect(url_for("funcionarios_lista"))
 
 
 @app.route("/consultas/novo", methods=["GET", "POST"])
 @login_required
 def consultas_novo():
-    """Permite agendar consultas para animais ativos."""
+    """Agenda consultas para animais ativos com tutor associado."""
 
-    # Apenas animais ativos com um tutor associado.
     animais = (
         db.session.query(Animal)
         .filter_by(ativo=True)
@@ -357,22 +596,21 @@ def consultas_novo():
     )
 
     animais = [
-        animal for animal in animais
+        animal
+        for animal in animais
         if animal.dono is not None
     ]
 
     form = ConsultaForm()
 
-    # Preencher as opções do formulário.
     form.animal_id.choices = [
         (
             animal.id,
-            f"{animal.nome} - {animal.dono.nome}"
+            f"{animal.nome} - {animal.dono.nome}",
         )
         for animal in animais
     ]
 
-    # Associar cada animal ao nome do seu tutor.
     tutores = {
         str(animal.id): animal.dono.nome
         for animal in animais
@@ -382,10 +620,9 @@ def consultas_novo():
 
         animal = db.session.get(
             Animal,
-            form.animal_id.data
+            form.animal_id.data,
         )
 
-        # Validar novamente a associação na base de dados.
         if (
             animal is None
             or not animal.ativo
@@ -393,7 +630,7 @@ def consultas_novo():
         ):
             flash(
                 "O animal selecionado não está disponível.",
-                "warning"
+                "warning",
             )
 
         else:
@@ -401,7 +638,7 @@ def consultas_novo():
                 animal_id=animal.id,
                 horario=form.data_hora.data,
                 motivo=form.motivo.data.strip(),
-                estado="Agendada"
+                estado="Agendada",
             )
 
             try:
@@ -417,13 +654,13 @@ def consultas_novo():
 
                 flash(
                     "Não foi possível agendar a consulta.",
-                    "error"
+                    "error",
                 )
 
             else:
                 flash(
                     "Consulta agendada com sucesso!",
-                    "success"
+                    "success",
                 )
 
                 return redirect(url_for("index"))
@@ -431,11 +668,10 @@ def consultas_novo():
     return render_template(
         "consultas/novo.html",
         form=form,
-        tutores=tutores
+        tutores=tutores,
     )
 
 
-# Criar tabelas em falta na base de dados web.
 with app.app_context():
     db.create_all()
 
