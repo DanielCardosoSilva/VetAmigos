@@ -11,8 +11,9 @@
         <h1 class="h3 mb-3">{{ titulo }}</h1>
 
         <p class="text-muted">
-            Preencha os dados do animal e selecione
-            o respetivo proprietário.
+            Preencha os dados do animal, selecione
+            o proprietário e, opcionalmente,
+            adicione uma fotografia.
         </p>
 
         {% if not clientes %}
@@ -26,7 +27,10 @@
         </div>
         {% endif %}
 
-        <form method="POST">
+        <form
+            method="POST"
+            enctype="multipart/form-data"
+        >
 
             <input
                 type="hidden"
@@ -35,6 +39,7 @@
             >
 
             <div class="mb-3">
+
                 <label for="nome" class="form-label">
                     Nome do animal
                 </label>
@@ -48,11 +53,13 @@
                     required
                     value="{{ request.form.get('nome', animal.nome if animal else '') }}"
                 >
+
             </div>
 
             <div class="row g-3 mb-3">
 
                 <div class="col-md-6">
+
                     <label for="especie" class="form-label">
                         Espécie
                     </label>
@@ -67,9 +74,11 @@
                         required
                         value="{{ request.form.get('especie', animal.especie if animal else '') }}"
                     >
+
                 </div>
 
                 <div class="col-md-6">
+
                     <label for="raca" class="form-label">
                         Raça
                     </label>
@@ -82,6 +91,7 @@
                         maxlength="80"
                         value="{{ request.form.get('raca', (animal.raca or '') if animal else '') }}"
                     >
+
                 </div>
 
             </div>
@@ -89,6 +99,7 @@
             <div class="row g-3 mb-3">
 
                 <div class="col-md-6">
+
                     <label for="data_nascimento" class="form-label">
                         Data de nascimento
                     </label>
@@ -100,9 +111,11 @@
                         class="form-control"
                         value="{{ request.form.get('data_nascimento', animal.data_nascimento.isoformat() if animal and animal.data_nascimento else '') }}"
                     >
+
                 </div>
 
                 <div class="col-md-6">
+
                     <label for="peso" class="form-label">
                         Peso (kg)
                     </label>
@@ -116,16 +129,21 @@
                         step="0.01"
                         value="{{ request.form.get('peso', animal.peso if animal and animal.peso is not none else '') }}"
                     >
+
                 </div>
 
             </div>
 
-            <div class="mb-4">
+            <div class="mb-3">
+
                 <label for="cliente_id" class="form-label">
                     Proprietário
                 </label>
 
-                {% set cliente_selecionado = request.form.get('cliente_id', (animal.cliente_id|string) if animal and animal.cliente_id else '') %}
+                {% set cliente_selecionado = request.form.get(
+                    'cliente_id',
+                    (animal.cliente_id|string) if animal and animal.cliente_id else ''
+                ) %}
 
                 <select
                     name="cliente_id"
@@ -133,6 +151,7 @@
                     class="form-select"
                     required
                 >
+
                     <option value="">
                         Selecione um cliente
                     </option>
@@ -149,7 +168,49 @@
                     </option>
 
                     {% endfor %}
+
                 </select>
+            </div>
+
+            <div class="mb-4">
+
+                <label for="foto" class="form-label">
+                    Fotografia do animal
+                </label>
+
+                {% if animal and animal.foto and animal.foto != 'default_animal.png' %}
+
+                    <div class="mb-3">
+                        <img
+                            src="{{ url_for('animais_paginas.obter_foto_animal', nome_ficheiro=animal.foto) }}"
+                            class="img-thumbnail"
+                            alt="Fotografia atual de {{ animal.nome }}"
+                            style="max-width: 200px; max-height: 160px; object-fit: cover;"
+                        >
+                    </div>
+
+                    <p class="small text-muted">
+                        Se não escolher outra imagem,
+                        a fotografia atual será mantida.
+                    </p>
+
+                {% endif %}
+
+                <input
+                    type="file"
+                    name="foto"
+                    id="foto"
+                    class="form-control"
+                    accept=".png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp"
+                    aria-describedby="ajudaFoto"
+                >
+
+                <div id="ajudaFoto" class="form-text">
+                    Opcional. Formatos aceites:
+                    PNG, JPG, JPEG, GIF e WEBP.
+                    Tamanho máximo: 5 MB.
+                </div>
+
             </div>
 
             <div class="d-flex flex-wrap gap-2">

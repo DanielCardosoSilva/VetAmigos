@@ -88,6 +88,13 @@ class Animal(db.Model):
     data_nascimento = db.Column(db.Date, nullable=True)
     peso = db.Column(db.Float, nullable=True)
 
+    foto = db.Column(
+        db.String(255),
+        nullable=False,
+        default="default_animal.png",
+        server_default="default_animal.png",
+    )
+
     cliente_id = db.Column(
         db.Integer,
         db.ForeignKey("cliente.id"),
@@ -117,6 +124,7 @@ class Animal(db.Model):
                 if self.data_nascimento else None
             ),
             "peso": self.peso,
+            "foto": self.foto,
             "cliente_id": self.cliente_id,
             "ativo": self.ativo,
         }
@@ -156,9 +164,7 @@ class Consulta(db.Model):
     tratamento = db.Column(db.Text, nullable=True)
     custo = db.Column(db.Float, nullable=True)
 
-    # Campos acrescentados pela migração clínica.
-    # A migração existente criou veterinario_id como INTEGER
-    # sem restrição Foreign Key. Mantemos compatibilidade.
+    # Compatibilidade com a migração clínica existente.
     veterinario_id = db.Column(
         db.Integer,
         nullable=True,
