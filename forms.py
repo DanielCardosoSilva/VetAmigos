@@ -4,6 +4,7 @@
 from datetime import datetime
 
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileAllowed, FileField
 from wtforms import (
     DateTimeLocalField,
     SelectField,
@@ -15,8 +16,26 @@ from wtforms.validators import (
     DataRequired,
     Length,
     NumberRange,
+    Optional,
     ValidationError,
 )
+
+
+class AnimalFotoForm(FlaskForm):
+    """Validação da fotografia no registo e edição de animais."""
+
+    foto = FileField(
+        "Fotografia do animal",
+        validators=[
+            Optional(),
+            FileAllowed(
+                ["png", "jpg", "jpeg", "gif", "webp"],
+                message=(
+                    "A fotografia deve ser PNG, JPG, JPEG, GIF ou WEBP."
+                ),
+            ),
+        ],
+    )
 
 
 class ConsultaForm(FlaskForm):
