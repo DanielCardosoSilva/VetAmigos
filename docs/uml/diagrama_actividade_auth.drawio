@@ -1,0 +1,87 @@
+<mxfile host="Electron" agent="VetAmigos">
+  <diagram id="actividade-auth-vetamigos" name="Diagrama Atividade Auth">
+    <mxGraphModel dx="1287" dy="975" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lane-func" parent="1" style="swimlane;horizontal=1;startSize=35;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;fontColor=light-dark(#000000,#000000);" value="Funcionário" vertex="1">
+          <mxGeometry height="720" width="340" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="node-start" parent="lane-func" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="155" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="act-preencher" parent="lane-func" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#ffffff;strokeColor=#6c8ebf;fontColor=light-dark(#000000,#000000);" value="Preencher dados de registo / login" vertex="1">
+          <mxGeometry height="55" width="190" x="75" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="act-repetir" parent="lane-func" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=light-dark(#000000,#000000);" value="Corrigir dados e repetir" vertex="1">
+          <mxGeometry height="55" width="190" x="75" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-sys" parent="1" style="swimlane;horizontal=1;startSize=35;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;fontColor=light-dark(#000000,#000000);" value="Sistema" vertex="1">
+          <mxGeometry height="720" width="390" x="380" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="act-validar" parent="lane-sys" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#ffffff;strokeColor=#82b366;fontColor=light-dark(#000000,#000000);" value="Validar dados introduzidos" vertex="1">
+          <mxGeometry height="55" width="190" x="100" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-valido" parent="lane-sys" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontColor=light-dark(#000000,#000000);" value="«dados válidos?»" vertex="1">
+          <mxGeometry height="80" width="140" x="125" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="act-erro" parent="lane-sys" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#f8cecc;strokeColor=#b85450;fontColor=light-dark(#000000,#000000);" value="Mostrar mensagem de erro" vertex="1">
+          <mxGeometry height="55" width="190" x="100" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="act-bcrypt" parent="lane-sys" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#ffffff;strokeColor=#82b366;fontColor=light-dark(#000000,#000000);" value="Gerar hash bcrypt (rounds=12)" vertex="1">
+          <mxGeometry height="55" width="190" x="100" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="act-jwt" parent="lane-sys" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#ffffff;strokeColor=#82b366;fontColor=light-dark(#000000,#000000);" value="Emitir token JWT" vertex="1">
+          <mxGeometry height="55" width="190" x="100" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="node-end" parent="lane-sys" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="180" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-bd" parent="1" style="swimlane;horizontal=1;startSize=35;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;fontSize=13;fontColor=light-dark(#000000,#000000);" value="Base de Dados" vertex="1">
+          <mxGeometry height="720" width="350" x="770" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="act-bd-save" parent="lane-bd" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#ffffff;strokeColor=#9673a6;fontColor=light-dark(#000000,#000000);" value="Guardar registo / consultar na BD" vertex="1">
+          <mxGeometry height="55" width="200" x="75" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="node-start" style="endArrow=open;html=1;strokeColor=#000000;" target="act-preencher">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="act-preencher" style="endArrow=open;html=1;strokeColor=#000000;" target="act-validar">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="act-validar" style="endArrow=open;html=1;strokeColor=#000000;" target="dec-valido">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="dec-valido" style="endArrow=open;html=1;strokeColor=#b85450;fontStyle=1;" target="act-erro" value="Não">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="act-erro" style="endArrow=open;html=1;strokeColor=#b85450;" target="act-repetir">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="act-repetir" style="endArrow=open;html=1;strokeColor=#000000;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="act-validar">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="148" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="dec-valido" style="endArrow=open;html=1;strokeColor=#2d7600;fontStyle=1;" target="act-bcrypt" value="Sim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="act-bcrypt" style="endArrow=open;html=1;strokeColor=#000000;" target="act-bd-save">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="act-bd-save" style="endArrow=open;html=1;strokeColor=#000000;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="act-jwt">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="945" y="623" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="act-jwt" style="endArrow=open;html=1;strokeColor=#000000;" target="node-end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
