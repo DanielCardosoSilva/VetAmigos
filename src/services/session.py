@@ -1,11 +1,15 @@
-"""Gestão de sessões JWT do VetAmigos"""
+
+"""Gestão de sessões JWT do VetAmigos."""
 
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
+from dotenv import load_dotenv
 
+
+load_dotenv()
 
 EMISSOR = "vetamigos"
 DESTINATARIO = "vetamigos-desktop"
@@ -26,7 +30,7 @@ def _obter_chave():
 
 
 def _limpar_revogados():
-    """Remove da lista de revogação os tokens já expirados."""
+    """Remove os tokens expirados da lista de revogação."""
     agora = datetime.now(timezone.utc).timestamp()
 
     for identificador, expiracao in list(_REVOGADOS.items()):
@@ -35,7 +39,8 @@ def _limpar_revogados():
 
 
 def criar_token(funcionario, mfa_confirmado=False):
-    """Emite um JWT após a autenticação completa do funcionário."""
+    """Emite um JWT depois da autenticação completa."""
+
     if not getattr(funcionario, "ativo", False):
         raise PermissionError("Conta desativada.")
 
@@ -47,7 +52,9 @@ def criar_token(funcionario, mfa_confirmado=False):
             "É necessário concluir a verificação MFA."
         )
 
-    duracao = int(os.environ.get("VETAMIGOS_EXPIRY_HOURS", "1"))
+    duracao = int(
+        os.environ.get("VETAMIGOS_EXPIRY_HOURS", "8")
+    )
 
     if duracao <= 0 or duracao > 24:
         raise ValueError("Duração de sessão inválida.")
@@ -64,18 +71,19 @@ def criar_token(funcionario, mfa_confirmado=False):
         "aud": DESTINATARIO,
         "iat": agora,
         "nbf": agora,
-        "exp": agora + timedelta(hours=duracao)
+        "exp": agora + timedelta(hours=duracao),
     }
 
     return jwt.encode(
         payload,
         _obter_chave(),
-        algorithm="HS256"
+        algorithm="HS256",
     )
 
 
 def validar_token(token):
-    """Valida assinatura, campos, expiração e revogação do JWT."""
+    """Valida assinatura, campos, prazo e revogação."""
+
     if not isinstance(token, str) or not token.strip():
         raise jwt.InvalidTokenError("Token em falta.")
 
@@ -87,10 +95,17 @@ def validar_token(token):
         audience=DESTINATARIO,
         options={
             "require": [
-                "sub", "tipo", "jti", "iss",
-                "aud", "iat", "nbf", "exp", "mfa"
+                "sub",
+                "tipo",
+                "jti",
+                "iss",
+                "aud",
+                "iat",
+                "nbf",
+                "exp",
+                "mfa",
             ]
-        }
+        },
     )
 
     _limpar_revogados()
@@ -98,19 +113,27 @@ def validar_token(token):
     if dados["jti"] in _REVOGADOS:
         raise jwt.InvalidTokenError("Sessão terminada.")
 
-    if dados["tipo"] == "Proprietario" and dados["mfa"] is not True:
-        raise jwt.InvalidTokenError("MFA não confirmado.")
+    if (
+        dados["tipo"] == "Proprietario"
+        and dados["mfa"] is not True
+    ):
+        raise jwt.InvalidTokenError(
+            "MFA não confirmado."
+        )
 
     return dados
 
 
 def terminar_sessao(token):
-    """Revoga um JWT válido, impedindo a sua reutilização."""
+    """Revoga um JWT válido para impedir reutilização."""
+
     try:
         dados = validar_token(token)
     except jwt.InvalidTokenError:
         return False
 
     _REVOGADOS[dados["jti"]] = dados["exp"]
+
     _limpar_revogados()
+
     return True
