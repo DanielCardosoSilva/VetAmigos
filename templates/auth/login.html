@@ -1,60 +1,131 @@
 
 {% extends "base.html" %}
 
+{% block title %}Iniciar sessão | VetAmigos{% endblock %}
+
 {% block content %}
-<div class="card mx-auto" style="max-width: 650px;">
-    <div class="card-body p-4">
 
-        <h1 class="h3 mb-3">
-            Iniciar sessão — Funcionários
-        </h1>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-9 col-lg-7 col-xl-6">
 
-        <form method="POST">
+        <div class="card shadow-sm">
+            <div class="card-body p-4 p-md-5">
 
-            <input
-                type="hidden"
-                name="_csrf_token"
-                value="{{ csrf_token() }}"
-            >
+                <div class="text-center mb-4">
+                    <i class="bi bi-shield-lock text-primary fs-1"></i>
 
-            <label for="email">Email</label>
+                    <h1 class="h3 mt-2 mb-2">
+                        Iniciar sessão
+                    </h1>
 
-            <input
-                type="email"
-                name="email"
-                id="email"
-                required
-                autocomplete="username"
-            >
+                    <p class="text-muted mb-0">
+                        Acesso reservado aos funcionários
+                        do VetAmigos.
+                    </p>
+                </div>
 
-            <label for="password">Palavra-passe</label>
+                <form method="POST">
 
-            <input
-                type="password"
-                name="password"
-                id="password"
-                required
-                autocomplete="current-password"
-            >
+                    <input
+                        type="hidden"
+                        name="_csrf_token"
+                        value="{{ csrf_token() }}"
+                    >
 
-            <label>
-                <input type="checkbox" name="lembrar">
-                Manter sessão
-            </label>
+                    <div class="mb-3">
+                        <label
+                            for="email"
+                            class="form-label"
+                        >
+                            Email
+                        </label>
 
-            <button class="btn btn-primary" type="submit">
-                Entrar
-            </button>
-        </form>
+                        <input
+                            type="email"
+                            class="form-control"
+                            name="email"
+                            id="email"
+                            placeholder="exemplo@email.com"
+                            required
+                            autocomplete="username"
+                            autofocus
+                        >
+                    </div>
 
-        {% if permitir_registo_inicial %}
-            <p class="mt-3">
-                <a href="{{ url_for('auth_registo') }}">
-                    Configurar o primeiro Proprietário
-                </a>
-            </p>
-        {% endif %}
+                    <div class="mb-3">
+                        <label
+                            for="password"
+                            class="form-label"
+                        >
+                            Palavra-passe
+                        </label>
+
+                        <input
+                            type="password"
+                            class="form-control"
+                            name="password"
+                            id="password"
+                            placeholder="Introduza a palavra-passe"
+                            required
+                            autocomplete="current-password"
+                        >
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input
+                            type="checkbox"
+                            class="form-check-input"
+                            name="lembrar"
+                            id="lembrar"
+                            value="on"
+                        >
+
+                        <label
+                            for="lembrar"
+                            class="form-check-label"
+                        >
+                            Manter sessão iniciada
+                        </label>
+                    </div>
+
+                    <div class="d-grid">
+                        <button
+                            type="submit"
+                            class="btn btn-primary"
+                        >
+                            <i class="bi bi-box-arrow-in-right me-2"></i>
+                            Entrar
+                        </button>
+                    </div>
+
+                </form>
+
+                {% if permitir_registo_inicial %}
+
+                    <hr class="my-4">
+
+                    <div class="text-center">
+
+                        <p class="text-muted small mb-2">
+                            Primeira utilização da aplicação?
+                        </p>
+
+                        <a
+                            href="{{ url_for('auth_registo') }}"
+                            class="btn btn-outline-secondary w-100"
+                        >
+                            <i class="bi bi-person-plus me-2"></i>
+                            Configurar o primeiro Proprietário
+                        </a>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
 
     </div>
 </div>
+
 {% endblock %}
