@@ -1,28 +1,304 @@
 
 {% extends "base.html" %}
 
+{% block title %}Página inicial | VetAmigos{% endblock %}
+
+{% block head %}
+<style>
+    .home-hero {
+        background: linear-gradient(120deg, #183657, #27577e);
+        border-radius: .9rem;
+        color: #ffffff;
+        padding: 2rem;
+    }
+
+    .home-hero-icon {
+        width: 58px;
+        height: 58px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, .13);
+        border-radius: 1rem;
+        font-size: 1.8rem;
+    }
+
+    .home-stat-icon {
+        width: 50px;
+        height: 50px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #e8f1fb;
+        color: #183657;
+        border-radius: .8rem;
+        font-size: 1.4rem;
+    }
+
+    .home-stat-value {
+        color: #183657;
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .home-section-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #233044;
+    }
+
+    .home-action {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        border: 1px solid #e8eef5;
+        border-radius: .75rem;
+        text-decoration: none;
+        color: #233044;
+        background: #f8fafc;
+        transition: border-color .2s, background-color .2s;
+    }
+
+    .home-action:hover {
+        border-color: #9cb9d6;
+        background: #eef5fc;
+        color: #183657;
+    }
+
+    .home-action-icon {
+        width: 46px;
+        height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: .7rem;
+        background: #e8f1fb;
+        color: #183657;
+        font-size: 1.3rem;
+        flex-shrink: 0;
+    }
+
+    @media (max-width: 575.98px) {
+        .home-hero {
+            padding: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="card">
-    <h1>Bem-vindo ao VetAmigos</h1>
 
-    <p>Olá, {{ current_user.nome }}!</p>
-
-    <p>
-        Sessão iniciada com sucesso.
-        Esta página está protegida pelo Flask-Login.
-    </p>
-
-    <h2>Resumo da clínica</h2>
-
-    <p>
-        <strong>Animais ativos:</strong>
-        {{ total_animais }}
-    </p>
-
-    <p>
-        <a href="{{ url_for('perfil') }}">
-            Consultar o meu perfil
-        </a>
+<div class="mb-4">
+    <h1 class="h2 mb-1">Painel inicial</h1>
+    <p class="text-secondary mb-0">
+        Visão geral da clínica veterinária VetAmigos.
     </p>
 </div>
+
+<!-- Boas-vindas -->
+<section class="home-hero mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+
+        <div class="home-hero-icon" aria-hidden="true">
+            <i class="bi bi-heart-pulse"></i>
+        </div>
+
+        <div class="flex-grow-1">
+
+            {% if current_user.is_authenticated %}
+                <h2 class="h3 mb-2">
+                    Bem-vindo(a), {{ current_user.nome }}!
+                </h2>
+
+                <p class="mb-0 opacity-75">
+                    A tua sessão está ativa.
+                    Consulta as informações da clínica
+                    e acede aos módulos disponíveis
+                    através do menu principal.
+                </p>
+            {% else %}
+                <h2 class="h3 mb-2">
+                    Bem-vindo(a) ao VetAmigos!
+                </h2>
+
+                <p class="mb-0 opacity-75">
+                    Sistema de gestão de clínica veterinária.
+                    Inicia sessão para aceder às funcionalidades.
+                </p>
+            {% endif %}
+
+        </div>
+
+        {% if current_user.is_authenticated %}
+            <span class="badge bg-light text-success px-3 py-2">
+                <i class="bi bi-check-circle-fill me-1"
+                   aria-hidden="true"></i>
+                Sessão autenticada
+            </span>
+        {% endif %}
+
+    </div>
+</section>
+
+<!-- Indicadores principais -->
+<section class="mb-4">
+
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-bar-chart-line text-primary fs-5"
+           aria-hidden="true"></i>
+
+        <h2 class="home-section-title mb-0">
+            Resumo da clínica
+        </h2>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-12 col-md-6">
+
+            <div class="card h-100">
+                <div class="card-body p-4">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="home-stat-icon"
+                             aria-hidden="true">
+                            <i class="bi bi-heart"></i>
+                        </div>
+
+                        <div>
+                            <div class="text-secondary small mb-1">
+                                Animais ativos
+                            </div>
+
+                            <div class="home-stat-value">
+                                {{ total_animais | default(0) }}
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-12 col-md-6">
+
+            <div class="card h-100">
+                <div class="card-body p-4">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="home-stat-icon"
+                             aria-hidden="true">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+
+                        <div>
+                            <div class="text-secondary small mb-1">
+                                Estado da sessão
+                            </div>
+
+                            {% if current_user.is_authenticated %}
+                                <div class="fw-semibold text-success">
+                                    <i class="bi bi-check-circle-fill me-1"
+                                       aria-hidden="true"></i>
+                                    Autenticada
+                                </div>
+                            {% else %}
+                                <div class="fw-semibold text-secondary">
+                                    Não autenticada
+                                </div>
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- Acesso à conta -->
+{% if current_user.is_authenticated %}
+
+<section class="mb-4">
+
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-person-circle text-primary fs-5"
+           aria-hidden="true"></i>
+
+        <h2 class="home-section-title mb-0">
+            A minha conta
+        </h2>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-4">
+
+            <p class="text-secondary mb-3">
+                Consulta os teus dados pessoais,
+                o perfil de funcionário e o estado
+                da tua conta.
+            </p>
+
+            <a href="{{ url_for('perfil') }}"
+               class="home-action">
+
+                <span class="home-action-icon"
+                      aria-hidden="true">
+                    <i class="bi bi-person-vcard"></i>
+                </span>
+
+                <span class="flex-grow-1">
+                    <span class="d-block fw-semibold">
+                        Consultar o meu perfil
+                    </span>
+
+                    <span class="d-block text-secondary small">
+                        Informações da conta e da sessão
+                    </span>
+                </span>
+
+                <i class="bi bi-chevron-right text-secondary"
+                   aria-hidden="true"></i>
+
+            </a>
+
+        </div>
+    </div>
+
+</section>
+
+{% endif %}
+
+<!-- Informação de navegação -->
+<div class="alert alert-info d-flex gap-3 align-items-start"
+     role="status">
+
+    <i class="bi bi-info-circle fs-5"
+       aria-hidden="true"></i>
+
+    <div>
+        <strong>Navegação no VetAmigos</strong>
+
+        <p class="mb-0 mt-1">
+            Utiliza o menu superior para aceder
+            à gestão de clientes, animais, consultas,
+            vacinação, medicamentos, receitas,
+            faturação e relatórios,
+            de acordo com as permissões da tua conta.
+        </p>
+    </div>
+
+</div>
+
 {% endblock %}

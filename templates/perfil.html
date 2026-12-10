@@ -1,13 +1,170 @@
 
 {% extends "base.html" %}
 
+{% block title %}O meu perfil | VetAmigos{% endblock %}
+
+{% block head %}
+<style>
+    .perfil-avatar {
+        width: 76px;
+        height: 76px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 20px;
+        background: #e8f1fb;
+        color: #183657;
+        font-size: 2rem;
+        flex-shrink: 0;
+    }
+
+    .perfil-etiqueta {
+        color: #64748b;
+        font-size: .88rem;
+        margin-bottom: .35rem;
+    }
+
+    .perfil-valor {
+        font-weight: 600;
+        color: #233044;
+        overflow-wrap: anywhere;
+    }
+
+    .perfil-campo {
+        padding: 1rem;
+        background: #f8fafc;
+        border: 1px solid #e8eef5;
+        border-radius: .65rem;
+        height: 100%;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="card">
-    <h2>O meu perfil</h2>
-    <p><strong>ID:</strong> {{ current_user.id }}</p>
-    <p><strong>Nome:</strong> {{ current_user.nome }}</p>
-    <p><strong>Email:</strong> {{ current_user.email }}</p>
-    <p><strong>Estado:</strong> Sessão autenticada</p>
-    <a href="{{ url_for('index') }}">Voltar ao início</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <nav aria-label="Navegação estrutural">
+            <ol class="breadcrumb small mb-2">
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('index') }}">Início</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    O meu perfil
+                </li>
+            </ol>
+        </nav>
+
+        <h1 class="h2 mb-1">O meu perfil</h1>
+        <p class="text-secondary mb-0">
+            Informações da tua conta no VetAmigos
+        </p>
+    </div>
+
+    <a class="btn btn-outline-secondary" href="{{ url_for('index') }}">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+        Voltar ao início
+    </a>
+</div>
+
+<div class="card overflow-hidden">
+    <div class="card-body p-4 p-md-5">
+
+        <div class="d-flex flex-wrap align-items-center gap-3 gap-md-4">
+            <div class="perfil-avatar" aria-hidden="true">
+                <i class="bi bi-person-badge"></i>
+            </div>
+
+            <div class="flex-grow-1">
+                <h2 class="h3 mb-2">{{ current_user.nome }}</h2>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge text-bg-light border text-secondary">
+                        <i class="bi bi-person-gear me-1" aria-hidden="true"></i>
+
+                        {% if current_user.tipo == 'Proprietario' %}
+                            Proprietário
+                        {% elif current_user.tipo == 'MedicoVeterinario' %}
+                            Médico Veterinário
+                        {% elif current_user.tipo == 'Rececionista' %}
+                            Rececionista
+                        {% else %}
+                            Funcionário
+                        {% endif %}
+                    </span>
+
+                    {% if current_user.ativo %}
+                        <span class="badge text-bg-success">
+                            <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
+                            Conta ativa
+                        </span>
+                    {% else %}
+                        <span class="badge text-bg-secondary">
+                            Conta inativa
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-person-vcard text-primary fs-5" aria-hidden="true"></i>
+            <h3 class="h5 mb-0">Informações da conta</h3>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-12 col-md-6">
+                <div class="perfil-campo">
+                    <div class="perfil-etiqueta">
+                        <i class="bi bi-person me-1" aria-hidden="true"></i>
+                        Nome completo
+                    </div>
+                    <div class="perfil-valor">
+                        {{ current_user.nome }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="perfil-campo">
+                    <div class="perfil-etiqueta">
+                        <i class="bi bi-hash me-1" aria-hidden="true"></i>
+                        Identificador
+                    </div>
+                    <div class="perfil-valor">
+                        #{{ current_user.id }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="perfil-campo">
+                    <div class="perfil-etiqueta">
+                        <i class="bi bi-envelope me-1" aria-hidden="true"></i>
+                        Email
+                    </div>
+                    <div class="perfil-valor">
+                        {{ current_user.email }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="perfil-campo">
+                    <div class="perfil-etiqueta">
+                        <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+                        Sessão
+                    </div>
+                    <div class="perfil-valor text-success">
+                        <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>
+                        Autenticada
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
 </div>
 {% endblock %}
